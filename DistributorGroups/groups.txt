@@ -1,0 +1,1 @@
+# slot zapisu; pozycja rozdzielacza w cm; grupa 1 = A do 6 = F, 0 = bez grupy

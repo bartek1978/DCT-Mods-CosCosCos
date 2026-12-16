@@ -1,0 +1,262 @@
+{
+  "id": "BuildLimit",
+  "name": "Build Limit",
+  "version": "0.2.0",
+  "author": "CosCosCos",
+  "description": "Limits that grow with the company level: racks per level, hardware per rack (number and size of GPUs, RAM, power supply), workstations, bot stations, cooling and power sources, drones, order sizes. Unlock levels of materials and buildables move up. Level 1 is 8 racks with minimum hardware.",
+  "descriptions": {
+    "pl": "Limity rosnące z poziomem firmy: szafy na każdym poziomie, sprzęt w szafie (liczba i rozmiar GPU, RAM, zasilacza), stanowiska pracy, stacje botów, chłodzenie i źródła zasilania, drony, wielkość zamówień. Poziomy odblokowania materiałów i obiektów budowy idą wyżej. Poziom 1 to 8 szaf z minimalnym sprzętem."
+  },
+  "min_modkit": "0.5.4",
+  "enabled": true,
+  "multiplayer": "host_only",
+  "settings": [
+    {
+      "key": "racks_start",
+      "type": "number",
+      "default": 8,
+      "min": 0,
+      "max": 200,
+      "step": 1,
+      "label": { "en": "Server racks at level 1", "pl": "Szafy na poziomie 1" },
+      "help": {
+        "en": "How many server racks you can have at company level 1, all tiers together. Used only when the group racks in limits.json has no list of levels.",
+        "pl": "Ile szaf serwerowych można mieć na poziomie firmy 1, wszystkie tierze razem. Działa tylko, gdy grupa racks w limits.json nie ma listy levels."
+      }
+    },
+    {
+      "key": "racks_per_level",
+      "type": "number",
+      "default": 2,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "label": { "en": "More racks per level", "pl": "Więcej szaf za poziom" },
+      "help": {
+        "en": "The rack limit grows by this number with every company level above 1. Used only without a list of levels in limits.json.",
+        "pl": "O tyle rośnie limit szaf z każdym kolejnym poziomem firmy. Działa tylko bez listy levels w limits.json."
+      }
+    },
+    {
+      "key": "workstations_start",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "label": { "en": "Workstations at level 1", "pl": "Stanowiska pracy na poziomie 1" },
+      "help": {
+        "en": "How many workstations you can have at level 1.",
+        "pl": "Ile stanowisk pracy można mieć na poziomie 1."
+      }
+    },
+    {
+      "key": "workstations_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "label": { "en": "More workstations per level", "pl": "Więcej stanowisk za poziom" },
+      "help": {
+        "en": "The workstation limit grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie limit stanowisk pracy z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "bots_start",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "label": { "en": "Bot stations at level 1", "pl": "Stacje botów na poziomie 1" },
+      "help": {
+        "en": "How many bot hubs and bot stations you can have together at level 1.",
+        "pl": "Ile baz botów i stacji botów można mieć razem na poziomie 1."
+      }
+    },
+    {
+      "key": "bots_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "label": { "en": "More bot stations per level", "pl": "Więcej stacji botów za poziom" },
+      "help": {
+        "en": "The limit of bot hubs and stations grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie limit baz i stacji botów z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "drones_start",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "label": { "en": "Drones per hub at level 1", "pl": "Drony w bazie na poziomie 1" },
+      "help": {
+        "en": "How many drones one bot hub has at level 1. In the game it is 5 at every level.",
+        "pl": "Ile dronów ma jedna baza botów na poziomie 1. W grze to 5 na każdym poziomie."
+      }
+    },
+    {
+      "key": "drones_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "label": { "en": "More drones per level", "pl": "Więcej dronów za poziom" },
+      "help": {
+        "en": "The number of drones per hub grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie liczba dronów w bazie z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "cooling_start",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "label": { "en": "Cooling units at level 1", "pl": "Chłodzenie na poziomie 1" },
+      "help": {
+        "en": "How many cooling sources you can have together at level 1: air conditioning unit, chiller, cooling tower, CDU, cryo plant, immersion tank. One basic rack draws 75 m3/h.",
+        "pl": "Ile źródeł chłodzenia można mieć razem na poziomie 1: centrala klimatyzacyjna, chiller, wieża chłodnicza, CDU, kriochłodnia, zbiornik immersyjny. Podstawowa szafa pobiera 75 m³/h."
+      }
+    },
+    {
+      "key": "cooling_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "label": { "en": "More cooling units per level", "pl": "Więcej chłodzenia za poziom" },
+      "help": {
+        "en": "The limit of cooling sources grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie limit źródeł chłodzenia z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "power_start",
+      "type": "number",
+      "default": 2,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "label": { "en": "Power sources at level 1", "pl": "Źródła zasilania na poziomie 1" },
+      "help": {
+        "en": "How many power sources you can have together at level 1: transformers, substation, generators, turbines, reactors. One basic rack draws 250 W.",
+        "pl": "Ile źródeł zasilania można mieć razem na poziomie 1: transformatory, podstacja, generatory, turbiny, reaktory. Podstawowa szafa pobiera 250 W."
+      }
+    },
+    {
+      "key": "power_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "label": { "en": "More power sources per level", "pl": "Więcej źródeł zasilania za poziom" },
+      "help": {
+        "en": "The limit of power sources grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie limit źródeł zasilania z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "orders_start",
+      "type": "number",
+      "default": 6,
+      "min": 1,
+      "max": 24,
+      "step": 1,
+      "label": { "en": "Items per order at level 1", "pl": "Przedmioty w zamówieniu na poziomie 1" },
+      "help": {
+        "en": "How many pieces of one material fit in one order at level 1. In the game it is 24.",
+        "pl": "Ile sztuk jednego materiału mieści jedno zamówienie na poziomie 1. W grze jest 24."
+      }
+    },
+    {
+      "key": "orders_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "label": { "en": "More items per order per level", "pl": "Więcej w zamówieniu za poziom" },
+      "help": {
+        "en": "The order size grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie wielkość zamówienia z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "stock_start",
+      "type": "number",
+      "default": 8,
+      "min": 1,
+      "max": 24,
+      "step": 1,
+      "label": { "en": "Stock target at level 1", "pl": "Zapas na poziomie 1" },
+      "help": {
+        "en": "Up to how many pieces of one material bots keep in stock at level 1, owned pieces included. In the game it is 24.",
+        "pl": "Do ilu sztuk jednego materiału boty utrzymują zapas na poziomie 1, licząc posiadane. W grze jest 24."
+      }
+    },
+    {
+      "key": "stock_per_level",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "label": { "en": "More stock per level", "pl": "Większy zapas za poziom" },
+      "help": {
+        "en": "The stock target grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie cel zapasu z każdym kolejnym poziomem firmy."
+      }
+    },
+    {
+      "key": "unlock_shift",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "label": { "en": "Unlock levels moved up by", "pl": "Poziomy odblokowania wyżej o" },
+      "help": {
+        "en": "Materials and buildables that the game unlocks from level 2 on unlock this many levels later. 0: like the game.",
+        "pl": "Materiały i obiekty budowy, które gra odblokowuje od 2. poziomu, odblokowują się o tyle poziomów później. 0: jak w grze."
+      }
+    },
+    {
+      "key": "default_start",
+      "type": "number",
+      "default": 12,
+      "min": 0,
+      "max": 500,
+      "step": 1,
+      "label": { "en": "Other objects at level 1", "pl": "Pozostałe obiekty na poziomie 1" },
+      "help": {
+        "en": "How many of each other object in the build menu you can have at level 1, each kind on its own. Groups in limits.json can override it.",
+        "pl": "Ile sztuk każdego pozostałego obiektu z menu budowy można mieć na poziomie 1, każdy rodzaj osobno. Grupy w limits.json mogą to zmienić."
+      }
+    },
+    {
+      "key": "default_per_level",
+      "type": "number",
+      "default": 3,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "label": { "en": "More per level", "pl": "Więcej za poziom" },
+      "help": {
+        "en": "The limit of every other object grows by this number with every company level above 1.",
+        "pl": "O tyle rośnie limit każdego pozostałego obiektu z każdym kolejnym poziomem firmy."
+      }
+    }
+  ]
+}

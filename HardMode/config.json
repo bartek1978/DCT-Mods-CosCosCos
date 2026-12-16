@@ -1,0 +1,12 @@
+{
+  // Hard Mode: każdy współczynnik to mnożnik, 1 = wartość z gry.
+  // Launcher zapisuje ten plik tylko przy wyłączonej grze.
+  // Edycja w trakcie gry: zapisz plik i naciśnij Ctrl+F7.
+  "failure_rate": 2,
+  "repair_time": 1,
+  "build_cost": 1.5,
+  "part_cost": 1.5,
+  "refund": 1,
+  "delivery_time": 1.5,
+  "late_interest": 1.5
+}
