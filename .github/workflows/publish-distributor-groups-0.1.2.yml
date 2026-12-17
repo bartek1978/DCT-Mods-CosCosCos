@@ -1,0 +1,38 @@
+name: Publish Distributor Groups 0.1.2
+on:
+  push:
+    branches: [release-distributorgroups-0.1.2]
+    paths: [.github/workflows/publish-distributor-groups-0.1.2.yml]
+permissions:
+  contents: write
+concurrency: publish-distributorgroups-v0.1.2
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_COMMIT: e1054671a7421b716686723824c558724330abd1
+      RELEASE_TAG: DistributorGroups-v0.1.2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e1054671a7421b716686723824c558724330abd1
+          persist-credentials: false
+      - name: Validate and package the mod
+        run: |
+          zip "$RELEASE_TAG.zip" DistributorGroups/{aim,connect,game,groups,labels,main,panel,texts}.lua DistributorGroups/mod.json
+          python - <<'PY'
+          import json, os, zipfile
+          with zipfile.ZipFile(os.environ['RELEASE_TAG'] + '.zip') as z:
+              assert z.testzip() is None
+              assert len(z.namelist()) == 9
+              m = json.loads(z.read('DistributorGroups/mod.json'))
+              assert m['id'] == 'DistributorGroups' and m['version'] == '0.1.2'
+          PY
+          sed '1,4d' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+      - name: Publish the checked ZIP
+        run: |
+          gh release create "$RELEASE_TAG" "$RELEASE_TAG.zip" --draft --target "$RELEASE_COMMIT" --title "Distributor Groups 0.1.2" --notes-file release-notes.md
+          gh release edit "$RELEASE_TAG" --draft=false
+          gh release view "$RELEASE_TAG" --json url,tagName,isDraft,assets
