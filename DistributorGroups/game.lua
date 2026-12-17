@@ -328,6 +328,7 @@ end
 
 -- Podnosi zasięg interakcji postaci; wynikiem jest funkcja przywracająca.
 local function raise_reach(ic)
+  if not Game.BYPASS then return function() end end
   local distance, tolerance = try(function() return ic.InteractionDistance end), try(function() return ic.ServerDistanceTolerance end)
   pcall(function() ic.InteractionDistance, ic.ServerDistanceTolerance = Game.REACH, Game.REACH end)
   return function()
@@ -349,6 +350,19 @@ end
 -- i kabel zostawał w ręce. Gniazdo: to, na które patrzył gracz (forced, numer od 0), albo pierwsze wolne.
 -- Zwraca true (połączono), op (gra jeszcze kończy wpięcie) albo false i powód.
 -- Gra odmawia cicho: po nieudanej próbie kabel wraca do źródła, żeby nie został w ręce.
+-- Only reject a mathematically impossible cable; the game validates routed length.
+local function cable_too_long(rack, out_port, in_port)
+  local catalog = try(DCT.object, "/Game/DCT/Data/DA_DCT_HardwareCatalog.DA_DCT_HardwareCatalog")
+  local limit = catalog and try(function() return catalog.MaxCableLength end)
+  if type(limit) ~= "number" or limit <= 0 then return false end
+  local extra = DCT.cables and try(DCT.cables.max_length_of, rack)
+  if type(extra) == "number" then limit = math.max(limit, extra * 100) end
+  local a = try(function() return out_port:K2_GetComponentLocation() end)
+  local b = try(function() return in_port:K2_GetComponentLocation() end)
+  if not a or not b then return false end
+  return (a.X-b.X)^2 + (a.Y-b.Y)^2 + (a.Z-b.Z)^2 > limit^2
+end
+
 function Game.begin(rack, d, kind, forced)
   local _, pawn, ic = player()
   if not pawn then return false, "no_player" end
@@ -365,6 +379,7 @@ function Game.begin(rack, d, kind, forced)
   end
   local in_port = Game.rack_port(rack, kind)
   if not in_port then return false, "no_port" end
+  if cable_too_long(rack, port, in_port) then return false, "cable_too_long" end
   local here = try(function() return pawn:K2_GetActorLocation() end)
   local undo_reach = raise_reach(ic)
 
@@ -383,18 +398,8 @@ function Game.begin(rack, d, kind, forced)
     return false, ok and "refused" or "error"
   end
 
-  local undo_turn2 = Game.BYPASS and here and turn_to_player(in_port, here) or nil
-  ok = pcall(function()
-    pawn:ServerSetAimedCablePort(in_port)
-    ic:Server_Interact(rack)
-  end)
-  if undo_turn2 then undo_turn2() end
   undo_reach()
-  if same(Game.source(rack, kind), d) then return true end
-  if not ok then
-    drop(pawn)
-    return false, "error"
-  end
+  -- Let the pickup interaction settle; plug exactly once in Game.step.
   return { rack = rack, d = d, kind = kind, port = in_port, wait = 0 }
 end
 
@@ -411,7 +416,7 @@ function Game.step(op)
   op.wait = op.wait + 1
   if same(Game.source(op.rack, op.kind), op.d) then return true end
   if not carrying(pawn) then return false, "not_connected" end   -- kabel zniknął z ręki, a połączenia nie ma
-  if op.wait == 3 or op.wait == 6 or op.wait == 9 then
+  if op.wait == 3 then
     local here = try(function() return pawn:K2_GetActorLocation() end)
     local undo_reach = raise_reach(ic)
     local undo_turn = Game.BYPASS and here and turn_to_player(op.port, here) or nil

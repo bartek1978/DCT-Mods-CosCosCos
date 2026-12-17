@@ -3,9 +3,11 @@ local Texts = { LETTERS = { "A", "B", "C", "D", "E", "F" } }
 
 local STRINGS = {
   pl = {
+    group_label = "Grupa",
     none = "brak",
     kind = { [0] = "zasilanie", [1] = "powietrze", [2] = "sieć", [3] = "woda", [4] = "odpływ" },
     reason = {
+      cable_too_long = "Cable exceeds the game length limit",
       no_distributor = "w grupie nie ma rozdzielacza tego rodzaju",
       no_free_outlet = "brak wolnego gniazda",
       loop = "pętla zasilania",
@@ -46,9 +48,11 @@ local STRINGS = {
     connecting = "Łączenie: %d kabli",
   },
   en = {
+    group_label = "Group",
     none = "none",
     kind = { [0] = "power", [1] = "air", [2] = "network", [3] = "water", [4] = "drain" },
     reason = {
+      cable_too_long = "Cable exceeds the game length limit",
       no_distributor = "no distributor of that kind in the group",
       no_free_outlet = "no free outlet",
       loop = "power loop",
@@ -117,9 +121,6 @@ function Texts.get()
   if not STRINGS[setting] and dct and current == "en" then current = game_language() end
   return STRINGS[current] or STRINGS.en
 end
-
--- Teksty danego języka, niezależnie od ustawienia (do testów).
-function Texts.of(lang) return STRINGS[lang] end
 
 -- Litera grupy (1 = A ... 6 = F) albo nil.
 function Texts.letter(group)

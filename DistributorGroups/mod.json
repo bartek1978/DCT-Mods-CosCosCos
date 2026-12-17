@@ -1,30 +1,63 @@
 {
   "id": "DistributorGroups",
   "name": "Distributor Groups",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "author": "CosCosCos",
-  "description": "Puts distributors in the rack groups A-F; the group is kept in the distributor's name, e.g. 'Power Distributor 3 [A]'. Aim at a distributor or a rack and press F7: choose the group with the arrow keys and press Enter to connect the racks of that group to the distributors of the group, by what each rack needs. Aim at a single socket to run one cable from it, or only that utility into a rack. Only the cable length limit applies. Host only.",
+  "description": "Shows the assigned group on the distributor screen. Aim at a distributor or rack, press 1, use the arrows to select a group and press Enter to connect. Host only.",
   "descriptions": {
-    "pl": "Rozdzielacze w grupach szaf A–F; grupa jest zapisywana w nazwie rozdzielacza, np. „Rozdzielacz zasilania 3 [A]”. Wyceluj w rozdzielacz albo szafę i naciśnij F7: wybierz grupę strzałkami i potwierdź Enterem, a szafy tej grupy połączą się z rozdzielaczami grupy, wedle potrzeb każdej szafy. Wycelowanie w pojedyncze gniazdo prowadzi z niego jeden kabel, a w gniazdo szafy tylko to medium. Obowiązuje tylko limit długości kabla. Tylko host."
+    "pl": "Pokazuje przypisaną grupę na ekranie rozdzielacza. Wyceluj w rozdzielacz lub szafę, naciśnij 1, wybierz grupę strzałkami i naciśnij Enter, aby połączyć. Tylko host."
   },
-  "min_modkit": "0.5.3",
+  "min_modkit": "0.8.3",
   "multiplayer": "host_only",
   "enabled": true,
   "settings": [
-    { "key": "menu_key", "type": "key", "default": "F7",
-      "label": { "en": "Key: group menu", "pl": "Klawisz: menu grupy" } },
-    { "key": "show_hint", "type": "bool", "default": true,
-      "label": { "en": "Line under the game's prompt", "pl": "Linia pod promptem gry" } },
-    { "key": "bypass_rules", "type": "bool", "default": true,
-      "label": { "en": "Connect regardless of reach and socket direction", "pl": "Łącz niezależnie od zasięgu i zwrotu gniazd" },
-      "help": { "en": "The game only lets the player take and plug a cable within reach and in front of a socket. For the two calls the socket is turned towards the player and the reach is raised, then both go back. Only the cable length limit stays. Off: the game's rules decide.",
-                "pl": "Gra pozwala wziąć i wpinać kabel tylko w zasięgu ręki i od frontu gniazda. Na czas dwóch wywołań gniazdo jest zwracane ku postaci, a zasięg podniesiony, potem oba wracają. Zostaje tylko limit długości kabla. Wyłączone: decydują reguły gry." } },
-    { "key": "lang", "type": "choice", "default": "auto",
-      "label": { "en": "Language of the texts", "pl": "Język tekstów" },
+    {
+      "key": "show_hint",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Line under the game's prompt",
+        "pl": "Linia pod promptem gry"
+      }
+    },
+    {
+      "key": "bypass_rules",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Connect regardless of reach and socket direction",
+        "pl": "Łącz niezależnie od zasięgu i zwrotu gniazd"
+      },
+      "help": {
+        "en": "The game only lets the player take and plug a cable within reach and in front of a socket. For the two calls the socket is turned towards the player and the reach is raised, then both go back. Only the cable length limit stays. Off: the game's rules decide.",
+        "pl": "Gra pozwala wziąć i wpinać kabel tylko w zasięgu ręki i od frontu gniazda. Na czas dwóch wywołań gniazdo jest zwracane ku postaci, a zasięg podniesiony, potem oba wracają. Zostaje tylko limit długości kabla. Wyłączone: decydują reguły gry."
+      }
+    },
+    {
+      "key": "lang",
+      "type": "choice",
+      "default": "auto",
+      "label": {
+        "en": "Language of the texts",
+        "pl": "Język tekstów"
+      },
       "options": [
-        { "value": "auto", "label": { "en": "Like the game", "pl": "Jak w grze" } },
-        { "value": "pl", "label": "Polski" },
-        { "value": "en", "label": "English" }
-      ] }
+        {
+          "value": "auto",
+          "label": {
+            "en": "Like the game",
+            "pl": "Jak w grze"
+          }
+        },
+        {
+          "value": "pl",
+          "label": "Polski"
+        },
+        {
+          "value": "en",
+          "label": "English"
+        }
+      ]
+    }
   ]
 }

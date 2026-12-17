@@ -141,17 +141,8 @@ end
 
 local function advance(entry)
   local C = deps.connect
-  local job = pending.jobs[pending.next]
-  -- Odmowa gry, kabel w ręce gracza albo gniazdo jeszcze zajęte po niedawnym odpieciu: jeszcze raz na końcu
-  -- kolejki, po przerwie. Gra nie przyjmuje interakcji zaraz po innej i zwalnia gniazdo z opóźnieniem.
-  local retry = entry.reason == "refused" or entry.reason == "busy" or entry.reason == "no_free_outlet"
-    or entry.reason == "not_connected"
-  if retry and (job.tries or 0) < 1 then
-    job.tries = (job.tries or 0) + 1
-    pending.jobs[#pending.jobs + 1] = job
-  else
-    C.add(pending.report, entry)
-  end
+  -- A failed job is reported once, never appended to the queue again.
+  C.add(pending.report, entry)
   pending.task, pending.next = nil, pending.next + 1
   pending.ready_at = os.clock() + deps.game.JOB_GAP     -- gra nie przyjmuje interakcji zaraz po sobie
   if pending.next > #pending.jobs then
@@ -210,7 +201,7 @@ end
 
 local function open_chooser()
   local T = deps.texts.get()
-  if pending or not DCT.game_state() then return end
+  if pending or not DCT.game_state() or not deps.aim.mouse_free() then return end
   if not DCT.has_authority() then toast(T.host_only, STATE.Warn); return end
   local target = deps.aim.target()
   if not target or not valid(target.actor) then toast(T.no_target, STATE.Warn); return end
@@ -248,13 +239,23 @@ local function connect_from_socket(c)
   start({ nearest }, c.group, kind, { c.actor }, a)
 end
 
+local function still_aimed(c)
+  if not valid(c.actor) or not deps.aim.mouse_free() then return false end
+  local target = deps.aim.target()
+  return target and deps.game.same(target.actor, c.actor)
+end
+
 local function change(dir)
   if not chooser or pending then return end
+  if not still_aimed(chooser) then close_chooser(); return end
   local size = deps.groups.COUNT + 1
   chooser.group = ((chooser.group + dir) % size + size) % size
   if chooser.is_dist and valid(chooser.actor) then
-    local ok, e = pcall(deps.groups.set, chooser.actor, chooser.group)     -- grupa rozdzielacza zapisuje się od razu
-    if not ok then DCT.warn("zapis grupy: %s", tostring(e)) end
+    local ok, saved = pcall(deps.groups.set, chooser.actor, chooser.group)
+    if not ok or not saved then
+      DCT.warn("zapis grupy: %s", tostring(saved))
+      chooser.group = deps.groups.of(chooser.actor)
+    end
   end
   shown = nil
   draw_chooser()
@@ -263,7 +264,7 @@ end
 local function confirm()
   if not chooser or pending then return end
   local c, T = chooser, deps.texts.get()
-  if not valid(c.actor) then close_chooser(); return end
+  if not still_aimed(c) then close_chooser(); return end
   if c.group == 0 then toast(T.no_group, STATE.Warn); return end
   local racks = c.is_dist and racks_in_group(c.group) or { c.actor }
   close_chooser()
@@ -283,6 +284,17 @@ end
 function Panel.busy() return pending ~= nil end
 
 function Panel.toggle()
+  if pending then
+    local current = pending
+    pending = nil
+    if current.task and current.task.op then
+      pcall(current.a.cancel, current.task.op)
+    end
+    chooser = nil
+    hide()
+    DCT.log("Connection cancelled by 1")
+    return
+  end
   if chooser then close_chooser(); return end
   local ok, e = pcall(open_chooser)
   if not ok then
@@ -317,16 +329,17 @@ function Panel.tick()
     hide()
     return
   end
-  if not DCT.game_state() or not deps.cfg.show_hint or not deps.aim.mouse_free() then
+  if not DCT.game_state() or not deps.aim.mouse_free() then
     if chooser then chooser = nil end              -- gra pokazuje kursor albo mapa się zmieniła: wybór przepada
     hide()
     return
   end
   if chooser then
-    if not valid(chooser.actor) then close_chooser(); return end
+    if not still_aimed(chooser) then close_chooser(); return end
     draw_chooser()
     return
   end
+  if not deps.cfg.show_hint then hide(); return end
   local target = deps.aim.target()
   if not target or not valid(target.actor) then hide(); return end
   local T = deps.texts.get()
