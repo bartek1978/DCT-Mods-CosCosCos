@@ -1,9 +1,11 @@
-# Hard Mode changelog
+# Difficulty & Earnings changelog
 
 ## 0.3.11-project-manager
 
-- Press F6 to toggle projected rates and changes per minute for queued and running product updates. Estimates include Earnings, launch share, decay and expected losses from flops.
-- The project plan distinguishes estimated total revenue from per-minute rates.
+- Apply one of four difficulty presets before starting or loading a game. Adjust XP gain and level thresholds independently.
+- Scale product payouts and displayed revenue with Earnings. The same setting affects AI platform prices, mining and cloud rental.
+- Separate estimated total revenue from rates per minute. Press F6 for the expected rate after an update and its change in $/min for queued and running updates.
+- Forecast calculations passed offline checks. The F6 panel still needs in-game verification.
 
 ## 0.2.9-experimental
 

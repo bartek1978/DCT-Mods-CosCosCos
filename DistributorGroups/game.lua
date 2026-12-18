@@ -317,9 +317,11 @@ local function turn_to_player(port, here)
   local rot = try(function() return port:K2_GetComponentRotation() end)
   local mobility = try(function() return port.Mobility end)
   if not at or not rot then return nil end
-  local yaw = math.deg(math.atan(here.Y - at.Y, here.X - at.X))
+  local dx, dy, dz = here.X - at.X, here.Y - at.Y, here.Z - at.Z
+  local yaw = math.deg(math.atan(dy, dx))
+  local pitch = math.deg(math.atan(dz, math.sqrt(dx * dx + dy * dy)))
   pcall(function() port:SetMobility(2) end)          -- Movable: tylko na czas wywołań
-  pcall(function() port:K2_SetWorldLocationAndRotation({ X = at.X, Y = at.Y, Z = at.Z }, { Pitch = 0, Yaw = yaw, Roll = 0 }, false, {}, true) end)
+  pcall(function() port:K2_SetWorldLocationAndRotation({ X = at.X, Y = at.Y, Z = at.Z }, { Pitch = pitch, Yaw = yaw, Roll = 0 }, false, {}, true) end)
   return function()
     pcall(function() port:K2_SetWorldLocationAndRotation({ X = at.X, Y = at.Y, Z = at.Z }, { Pitch = rot.Pitch, Yaw = rot.Yaw, Roll = rot.Roll }, false, {}, true) end)
     if type(mobility) == "number" then pcall(function() port:SetMobility(mobility) end) end
@@ -399,50 +401,64 @@ function Game.begin(rack, d, kind, forced)
   end
 
   undo_reach()
-  -- Let the pickup interaction settle; plug exactly once in Game.step.
-  return { rack = rack, d = d, kind = kind, port = in_port, wait = 0 }
+  -- Let the pickup interaction settle before plugging.
+  return { rack = rack, d = d, kind = kind, port = in_port, outlet = taken, wait = 0 }
 end
 
 -- Kolejne kroki: czekanie, aż gra dokończy wpięcie (planuje trasę kabla). Zwraca true, "wait" albo false i powód.
 -- Gdy kabel wciąż jest w ręce, wpnięcie jest powtarzane: gra nie przyjmuje interakcji zaraz po innej
 -- (np. zaraz po tym, jak gracz odpiał kabel ręcznie).
+local function owns_cable(pawn, op)
+  return carrying(pawn)
+    and same(try(function() return pawn.CarriedCableSource end), op.d)
+    and try(function() return pawn.CarriedOutlet end) == op.outlet
+end
+
 function Game.step(op)
   local _, pawn, ic = player()
   if not pawn then return false, "no_player" end
   if not valid(op.rack) or not valid(op.d) or not valid(op.port) then
-    if carrying(pawn) then drop(pawn) end            -- szafa albo rozdzielacz zniknął w trakcie
+    Game.cancel(op)
     return false, "not_connected"
   end
   op.wait = op.wait + 1
-  if same(Game.source(op.rack, op.kind), op.d) then return true end
-  if not carrying(pawn) then return false, "not_connected" end   -- kabel zniknął z ręki, a połączenia nie ma
-  if op.wait == 3 then
+  local source = Game.source(op.rack, op.kind)
+  if same(source, op.d) and not owns_cable(pawn, op) then return true end
+  if not owns_cable(pawn, op) then
+    if op.wait < Game.WAIT_TICKS then return "wait" end
+    return false, "not_connected"
+  end
+  if not valid(source) and (op.wait == 3 or op.wait == 6 or op.wait == 9) then
     local here = try(function() return pawn:K2_GetActorLocation() end)
     local undo_reach = raise_reach(ic)
     local undo_turn = Game.BYPASS and here and turn_to_player(op.port, here) or nil
-    pcall(function()
+    local ok, err = pcall(function()
       pawn:ServerSetAimedCablePort(op.port)
       ic:Server_Interact(op.rack)
     end)
     if undo_turn then undo_turn() end
     undo_reach()
-    if same(Game.source(op.rack, op.kind), op.d) then return true end
+    if not ok then DCT.warn("DistributorGroups: plug interaction: %s", tostring(err)) end
+    local name = try(function() return op.port:GetFullName() end)
+    DCT.log("plug attempt %d: medium=%d outlet=%s target=%s attached=%s",
+      op.wait / 3, op.kind, tostring(op.outlet), tostring(name),
+      tostring(same(Game.source(op.rack, op.kind), op.d)))
   end
   if op.wait >= Game.WAIT_TICKS then
     drop(pawn)
-    log_refusal("wpnięcia po oczekiwaniu", try(function() return pawn:K2_GetActorLocation() end), op.port)
+    -- Allow the drop to settle before the queue tries another distributor.
+    if op.wait < Game.WAIT_TICKS + 3 then return "wait" end
+    log_refusal("plug or cable release", try(function() return pawn:K2_GetActorLocation() end), op.port)
     return false, "refused"
   end
   return "wait"
 end
 
--- Porzuca połączenie w toku.
 function Game.cancel(op)
   local _, pawn = player()
-  if pawn and carrying(pawn) then drop(pawn) end
+  if pawn and owns_cable(pawn, op) then drop(pawn) end
 end
 
--- Wyciąga kabel medium z gniazda szafy tą samą drogą co gracz i upuszcza go. Zwraca true, gdy szafa straciła źródło.
 function Game.unplug(rack, kind)
   local _, pawn, ic = player()
   if not pawn then return false end

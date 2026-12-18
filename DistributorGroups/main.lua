@@ -1,7 +1,7 @@
 -- DistributorGroups: rozdzielacze w grupach szaf A–F i łączenie szaf z rozdzielaczami danej grupy.
 -- Wyceluj w rozdzielacz albo szafę i naciśnij klawisz moda: wybierz grupę strzałkami i potwierdź Enterem.
 -- Celowanie w konkretne gniazdo szafy łączy tylko to medium. Nic nie łączy się samo.
-local DEFAULTS = { show_hint = true, lang = "auto", bypass_rules = true }
+local DEFAULTS = { show_hint = true, lang = "en", bypass_rules = true }
 
 local cfg = DCT.config(DEFAULTS)
 local Connect = require("connect")
@@ -35,7 +35,7 @@ local function adapter()
 end
 
 Groups.start(Game)
-Texts.init(DCT, cfg.lang)
+Texts.init(DCT, cfg.lang == "pl" and "pl" or "en")
 Game.BYPASS = cfg.bypass_rules ~= false            -- zasięg i kierunek gniazd obchodzone na czas łączenia
 Panel.init({ connect = Connect, game = Game, groups = Groups, aim = Aim, texts = Texts, adapter = adapter, cfg = cfg })
 
@@ -50,7 +50,7 @@ DCT.on("data_reloaded", function()
   cfg.menu_key = "1"
   Panel.init({ connect = Connect, game = Game, groups = Groups, aim = Aim, texts = Texts, adapter = adapter, cfg = cfg })
   Game.BYPASS = cfg.bypass_rules ~= false
-  Texts.init(DCT, cfg.lang)
+  Texts.init(DCT, cfg.lang == "pl" and "pl" or "en")
 end)
 
 local function bind(key, fn)
@@ -71,6 +71,7 @@ end
 bind("LEFT_ARROW", function(panel) panel.change(-1) end)
 bind("RIGHT_ARROW", function(panel) panel.change(1) end)
 bind("RETURN", function(panel) panel.confirm() end)
+bind("UP_ARROW", function(panel) panel.confirm(true) end)
 
 DCT.every(200, function()
   local done, err = pcall(Panel.tick)

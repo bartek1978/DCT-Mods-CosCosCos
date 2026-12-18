@@ -1,8 +1,4 @@
 {
-  // Build Limit: limity w sztukach, 0 = niedostępne do czasu awansu.
-  // Launcher zapisuje ten plik tylko przy wyłączonej grze.
-  // Edycja w trakcie gry: zapisz plik i naciśnij Ctrl+F7.
-  // Szafy na każdym poziomie, sprzęt w szafie i grupy są w limits.json.
   "racks_start": 8,
   "racks_per_level": 2,
   "workstations_start": 1,
@@ -21,5 +17,6 @@
   "stock_per_level": 1,
   "unlock_shift": 1,
   "default_start": 12,
-  "default_per_level": 3
+  "default_per_level": 3,
+  "lang": "en"
 }

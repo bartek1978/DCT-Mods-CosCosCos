@@ -1,5 +1,26 @@
 # Changelog
 
+## Current source on main
+
+The display names have changed. Existing folder names, mod IDs and configuration paths stay the same. All three mods require DCT ModKit 0.8.3 or later and default to English with Polish available in settings.
+
+### Difficulty & Earnings (HardMode 0.3.11-project-manager)
+
+- Apply one of four difficulty presets before starting or loading a game. Adjust XP gain and level thresholds independently.
+- Scale product payouts and displayed revenue with Earnings. The same setting affects AI platform prices, mining and cloud rental.
+- Separate estimated total revenue from rates per minute. Press F6 for the expected rate after an update and its change in $/min for queued and running updates.
+- Forecast calculations passed offline checks. The F6 panel still needs in-game verification.
+
+### Level-Based Build Limits (BuildLimit 0.2.1-review.1)
+
+- Reapply company-level limits when the company levels up or settings reload.
+- Adjust drone capacity, order and stock limits, and shift unlock levels using the game catalogs.
+
+### Rack Cable Groups (DistributorGroups 0.1.2 with source updates)
+
+- Select a socket to connect one utility. Press Up in the rack group picker to connect all required utilities.
+- Keep the assigned group visible on distributor screens and store assignments per save.
+
 ## DistributorGroups 0.1.2
 
 Shows the assigned group on the distributor screen and connects racks by group.

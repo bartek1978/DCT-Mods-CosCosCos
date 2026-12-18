@@ -1,11 +1,11 @@
 {
   "id": "DistributorGroups",
-  "name": "Distributor Groups",
+  "name": "Rack Cable Groups",
   "version": "0.1.2",
   "author": "CosCosCos",
-  "description": "Shows the assigned group on the distributor screen. Aim at a distributor or rack, press 1, use the arrows to select a group and press Enter to connect. Host only.",
+  "description": "Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage.",
   "descriptions": {
-    "pl": "Pokazuje przypisaną grupę na ekranie rozdzielacza. Wyceluj w rozdzielacz lub szafę, naciśnij 1, wybierz grupę strzałkami i naciśnij Enter, aby połączyć. Tylko host."
+    "pl": "Przypisz rozdzielacze do grup A–F. Podłącz pojedyncze gniazdo szafy lub wszystkie wymagane media z wybranej grupy, w tym prąd, sieć, chłodzenie i odpływ."
   },
   "min_modkit": "0.8.3",
   "multiplayer": "host_only",
@@ -36,26 +36,19 @@
     {
       "key": "lang",
       "type": "choice",
-      "default": "auto",
+      "default": "en",
       "label": {
-        "en": "Language of the texts",
-        "pl": "Język tekstów"
+        "en": "Language",
+        "pl": "Język"
       },
       "options": [
         {
-          "value": "auto",
-          "label": {
-            "en": "Like the game",
-            "pl": "Jak w grze"
-          }
+          "value": "en",
+          "label": "English"
         },
         {
           "value": "pl",
           "label": "Polski"
-        },
-        {
-          "value": "en",
-          "label": "English"
         }
       ]
     }

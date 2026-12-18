@@ -1,9 +1,9 @@
 {
   "id": "HardMode",
-  "name": "Hard Mode",
+  "name": "Difficulty & Earnings",
   "version": "0.3.11-project-manager",
   "author": "CosCosCos",
-  "description": "Adjust difficulty, experience gain, level thresholds, and earnings. Choose a preset or fine-tune individual settings before starting or loading a game.",
+  "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Press F6 to see projected product rates and changes per minute.",
   "min_modkit": "0.8.3",
   "multiplayer": "host_only",
   "settings": [
@@ -198,6 +198,6 @@
     }
   ],
   "descriptions": {
-    "pl": "Zmieniaj poziom trudności, tempo zdobywania EXP, progi awansu i zarobki. Wybierz ustawienia przed rozpoczęciem lub wczytaniem gry."
+    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, XP, progi awansu, awarie, naprawy i koszty. F6 pokazuje przewidywane stawki produktów po aktualizacji i zmianę na minutę."
   }
 }

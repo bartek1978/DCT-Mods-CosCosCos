@@ -261,15 +261,18 @@ local function change(dir)
   draw_chooser()
 end
 
-local function confirm()
+local function confirm(all)
   if not chooser or pending then return end
   local c, T = chooser, deps.texts.get()
+  if all and c.is_dist then return end
   if not still_aimed(c) then close_chooser(); return end
   if c.group == 0 then toast(T.no_group, STATE.Warn); return end
   local racks = c.is_dist and racks_in_group(c.group) or { c.actor }
   close_chooser()
   if c.is_dist and c.outlet ~= nil then connect_from_socket(c); return end
-  start(racks, c.group, c.only)
+  local only = c.only
+  if all then only = nil end
+  start(racks, c.group, only)
 end
 
 -- Interfejs ---------------------------------------------------------------------------
@@ -311,8 +314,8 @@ function Panel.change(dir)
   end
 end
 
-function Panel.confirm()
-  local ok, e = pcall(confirm)
+function Panel.confirm(all)
+  local ok, e = pcall(confirm, all)
   if not ok then
     DCT.warn("potwierdzenie: %s", tostring(e))
     close_chooser()

@@ -16,7 +16,7 @@
 local M = {}
 
 local EN = {
-  title = "Hard Mode",
+  title = "Difficulty & Earnings",
   preset_heading = "Difficulty preset",
   presets = { "Easy", "Default", "Hard", "Very Hard" },
   subtitle = "1 = the game's own value. Applies to the next game you start or load.",
@@ -53,7 +53,7 @@ local EN = {
 }
 
 local PL = {
-  title = "Hard Mode",
+  title = "Trudność i zarobki",
   preset_heading = "Poziom trudności",
   presets = { "Łatwy", "Domyślny", "Trudny", "Bardzo trudny" },
   subtitle = "1 = wartość z gry. Obowiązuje nowej albo wczytanej gry.",

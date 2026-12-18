@@ -1,29 +1,39 @@
-# DCT Mods by CosCosCos
+# DataCenter Tycoon mods by CosCosCos
 
-Mods for DataCenter Tycoon, built on the DCT ModKit (Lua on UE4SS). Unofficial: not made by the game's developer.
+Three independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.3 or later.
 
-## Mods
+| Mod | Source version | Features |
+| --- | --- | --- |
+| [Difficulty & Earnings](HardMode/) | 0.3.11-project-manager | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Press F6 to see projected product rates and changes per minute. |
+| [Level-Based Build Limits](BuildLimit/) | 0.2.1-review.1 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
+| [Rack Cable Groups](DistributorGroups/) | 0.1.2 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
 
-| Mod | Version | Needs DCT ModKit | What it does |
-| --- | --- | --- | --- |
-| [HardMode](HardMode) | 0.2.1 | 0.5.3 | Configurable difficulty: breakdown frequency, repair time, build and part costs, refunds, delivery time and late-payment interest. Every setting is a factor; 1 is the game's own value. |
-| [BuildLimit](BuildLimit) | 0.2.0 | 0.5.4 | Limits that grow with the company level: racks, hardware per rack, workstations, bot stations, cooling and power sources, drones, order sizes. Unlock levels of materials and buildables move up. |
-| [DistributorGroups](DistributorGroups) | 0.1.2 | 0.8.3 | Shows the group on the distributor screen. Aim at a device, press `1`, choose a group with the arrows and press `Enter` to connect. |
+## Installation
 
-## Install
+1. Download the [current source](https://github.com/bartek1978/DCT-Mods-CosCosCos/archive/refs/heads/main.zip) and extract it. [Release packages](https://github.com/bartek1978/DCT-Mods-CosCosCos/releases) and ModRack may contain earlier versions.
+2. Close the game and back up any existing mod folders. Copy the folders you want into DataCenter Tycoon/DCTMods. Each mod.json should be directly inside its mod folder, for example DCTMods/HardMode/mod.json.
+3. Open My mods in ModRack to configure settings. English is the default. Select Polish under Language to switch.
 
-ModRack Launcher: Get mods, community mods.
+Keep the original folder names HardMode, BuildLimit and DistributorGroups when upgrading. The display names changed, but the IDs stayed the same.
 
-By hand: download `<Mod>-v<version>.zip` from Releases and unpack it into `DataCenter Tycoon\DCTMods\`, so that `DCTMods\<Mod>\mod.json` exists. The game needs UE4SS 4.0.0 and the DCT ModKit.
+## Controls and settings
 
-Settings of each mod: in the launcher under My mods, or in the mod's `config.json` (Ctrl+F7 reloads it in game).
+### Difficulty & Earnings
 
-See the [changelog](CHANGELOG.md) for recent changes.
+Choose a preset before starting or loading a game. A multiplier of 1 keeps the original value. Earnings at 0.25 pays one quarter of the base rate. Press F6 to toggle the forecast for running and queued product updates. Estimated total revenue covers the payout period. The forecast shows the expected rate and change per minute. Random outcomes can change the final rate.
 
-## Tested with
+The Earnings patches depend on the game build. Check the ModKit log for patch errors after game updates. The forecast has been tested offline only.
 
-Game 1.0.2, UE4SS 4.0.0, DCT ModKit 0.6.1, single player. Co-op was not tested. All three mods run on the host only. The DistributorGroups 0.1.2 release requires ModKit 0.8.3 or later.
+### Level-Based Build Limits
+
+The default rack limit starts at eight and increases by two per company level. Change starting limits and growth in the launcher. Edit BuildLimit/limits.json for custom groups of buildable objects.
+
+### Rack Cable Groups
+
+Aim at a distributor, press 1, and select a group with Left or Right. The assignment is saved immediately. Enter starts connecting racks in that group. To connect a single utility, aim at a rack socket, press 1, select the group and press Enter. Use Up in the group picker to connect all required utilities. The cable length limit still applies. Disable bypass_rules to keep the usual reach and facing requirements.
+
+See the [changelog](CHANGELOG.md) for source changes and release history. Co-op has not been verified.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE)
