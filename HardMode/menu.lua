@@ -15,72 +15,99 @@
 
 local M = {}
 
-local TEXT = {
-  pl = {
-    title = "Hard Mode",
-    subtitle = "1 = wartość z gry. Obowiązuje nowej albo wczytanej gry.",
-    sections = { "Awarie i naprawy", "Koszty", "Dostawy i finansowanie" },
-    labels = {
-      failure_rate = "Częstotliwość awarii",
-      repair_time = "Czas napraw",
-      build_cost = "Koszt budowy",
-      part_cost = "Cena części",
-      refund = "Zwrot przy sprzedaży",
-      delivery_time = "Czas dostawy",
-      late_interest = "Odsetki za spóźnienie",
-    },
-    -- Co zmienia współczynnik: czas albo pieniądze, z wartością po zmianie i wartością z gry.
-    info = {
-      failure_rate = "Czas: awaria średnio co %s min (w grze %s min)",
-      repair_time = "Czas: przytrzymanie naprawy, np. restart szafy %s s (w grze %s s)",
-      build_cost = "Pieniądze: budowa kosztuje %s%% cen z gry",
-      part_cost = "Pieniądze: części kosztują %s%% cen z gry",
-      refund = "Pieniądze: zwrot przy rozbieraniu %s%% zwrotu z gry",
-      delivery_time = "Czas: dostawa ciężarówką %s s, ekspres %s s (w grze %s s i %s s)",
-      late_interest = "Pieniądze: odsetki od spóźnionej raty %s%% stawki z gry",
-    },
-    value = "x%s",
-    default = "domyślnie x%s",
-    decimal = ",",
-    apply = "Zastosuj",
-    defaults = "Domyślne",
-    close = "Zamknij",
+local EN = {
+  title = "Hard Mode",
+  preset_heading = "Difficulty preset",
+  presets = { "Easy", "Default", "Hard", "Very Hard" },
+  subtitle = "1 = the game's own value. Applies to the next game you start or load.",
+  sections = { "Breakdowns and repairs", "Costs", "Deliveries and financing", "Experience (XP)", "Income" },
+  labels = {
+    earnings = "Earnings",
+    xp_gain = "XP gain",
+    xp_required = "XP required to level up",
+    failure_rate = "Breakdown frequency",
+    repair_time = "Repair hold time",
+    build_cost = "Build cost",
+    part_cost = "Hardware cost",
+    refund = "Refund when selling",
+    delivery_time = "Delivery time",
+    late_interest = "Late-payment interest",
   },
-  en = {
-    title = "Hard Mode",
-    subtitle = "1 = the game's own value. Applies to the next game you start or load.",
-    sections = { "Breakdowns and repairs", "Costs", "Deliveries and financing" },
-    labels = {
-      failure_rate = "Breakdown frequency",
-      repair_time = "Repair hold time",
-      build_cost = "Build cost",
-      part_cost = "Hardware cost",
-      refund = "Refund when selling",
-      delivery_time = "Delivery time",
-      late_interest = "Late-payment interest",
-    },
-    info = {
-      failure_rate = "Time: a breakdown every %s min on average (game: %s min)",
-      repair_time = "Time: repair hold, e.g. rack restart %s s (game: %s s)",
-      build_cost = "Money: building costs %s%% of the game's prices",
-      part_cost = "Money: hardware costs %s%% of the game's prices",
-      refund = "Money: dismantling refunds %s%% of the game's refund",
-      delivery_time = "Time: truck delivery %s s, express %s s (game: %s s and %s s)",
-      late_interest = "Money: interest on a late payment %s%% of the game's rate",
-    },
-    value = "x%s",
-    default = "default x%s",
-    decimal = ".",
-    apply = "Apply",
-    defaults = "Defaults",
-    close = "Close",
+  info = {
+    earnings = "Market products, AI platform, mining and cloud rental: %s%% of base earnings",
+    xp_gain = "Project and training XP: %s%% of the game defaults",
+    xp_required = "Level thresholds: %s%% of the game defaults",
+    failure_rate = "Time: a breakdown every %s min on average (game: %s min)",
+    repair_time = "Time: repair hold, e.g. rack restart %s s (game: %s s)",
+    build_cost = "Money: building costs %s%% of the game's prices",
+    part_cost = "Money: hardware costs %s%% of the game's prices",
+    refund = "Money: dismantling refunds %s%% of the game's refund",
+    delivery_time = "Time: truck delivery %s s, express %s s (game: %s s and %s s)",
+    late_interest = "Money: interest on a late payment %s%% of the game's rate",
   },
+  value = "x%s",
+  default = "default x%s",
+  decimal = ".",
+  apply = "Apply",
+  close = "Close",
 }
+
+local PL = {
+  title = "Hard Mode",
+  preset_heading = "Poziom trudności",
+  presets = { "Łatwy", "Domyślny", "Trudny", "Bardzo trudny" },
+  subtitle = "1 = wartość z gry. Obowiązuje nowej albo wczytanej gry.",
+  sections = { "Awarie i naprawy", "Koszty", "Dostawy i finansowanie", "Doświadczenie (EXP)", "Przychody" },
+  labels = {
+    earnings = "Zarobki",
+    xp_gain = "Zdobywane EXP",
+    xp_required = "EXP wymagane do awansu",
+    failure_rate = "Częstotliwość awarii",
+    repair_time = "Czas napraw",
+    build_cost = "Koszt budowy",
+    part_cost = "Cena części",
+    refund = "Zwrot przy sprzedaży",
+    delivery_time = "Czas dostawy",
+    late_interest = "Odsetki za spóźnienie",
+  },
+  -- Co zmienia współczynnik: czas albo pieniądze, z wartością po zmianie i wartością z gry.
+  info = {
+    earnings = "Produkty, platforma AI, kopanie i chmura: %s%% przychodu bazowego",
+    xp_gain = "EXP z projektów i treningu: %s%% wartości z gry",
+    xp_required = "Progi awansu: %s%% wartości z gry",
+    failure_rate = "Czas: awaria średnio co %s min (w grze %s min)",
+    repair_time = "Czas: przytrzymanie naprawy, np. restart szafy %s s (w grze %s s)",
+    build_cost = "Pieniądze: budowa kosztuje %s%% cen z gry",
+    part_cost = "Pieniądze: części kosztują %s%% cen z gry",
+    refund = "Pieniądze: zwrot przy rozbieraniu %s%% zwrotu z gry",
+    delivery_time = "Czas: dostawa ciężarówką %s s, ekspres %s s (w grze %s s i %s s)",
+    late_interest = "Pieniądze: odsetki od spóźnionej raty %s%% stawki z gry",
+  },
+  value = "x%s",
+  default = "domyślnie x%s",
+  decimal = ",",
+  apply = "Zastosuj",
+  defaults = "Domyślne",
+  close = "Zamknij",
+}
+local T = EN
 
 local ROWS = {
   { "failure_rate", "repair_time" },
   { "build_cost", "part_cost", "refund" },
   { "delivery_time", "late_interest" },
+  { "xp_gain", "xp_required" },
+  { "earnings" },
+}
+local PRESET_KEYS = {
+  "failure_rate", "repair_time", "build_cost", "part_cost", "refund",
+  "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings",
+}
+local PRESETS = {
+  { values = { 0.5, 0.75, 0.75, 0.75, 1, 0.75, 0.5, 1.5, 0.75, 1.5 } },
+  {},
+  { values = { 3, 1.5, 2, 2, 0.75, 2, 2, 0.75, 1.5, 0.75 } },
+  { values = { 5, 2, 3, 3, 0.5, 3, 3, 0.5, 2, 0.5 } },
 }
 local STEP = 0.25 -- ten sam krok co w mod.json
 local PANEL_WIDTH, PANEL_HEIGHT = 700, 1040 -- jednostki interfejsu gry; okno gry ma ich ok. 1117 w pionie
@@ -103,10 +130,9 @@ local LIVE = {
 }
 
 -- main.lua: DEFAULTS, LIMITS, read_config, save_config, next_reason
-local deps, T
+local deps
 local panel, working, offered -- offered: panel pokazany dla bieżącego otwarcia okna gry
 local seen_hidden = false
-local forced, forced_open -- podstawa dla sond: pozycja kursora i panel otwarty bez okna gry
 local made = 0 -- licznik nazw widgetów
 
 local function alive(o)
@@ -115,17 +141,9 @@ local function alive(o)
   return ok and r == true
 end
 
-local function game_lang()
-  -- Ten sam sposób co OutdoorArea i CableManagement: dwie pierwsze litery języka gry.
-  local lib = DCT.object("/Script/Engine.Default__KismetInternationalizationLibrary")
-  local code
-  pcall(function() code = lib:GetCurrentLanguage():ToString():lower():match("^(%a%a)") end)
-  return code and TEXT[code] and code or "en"
-end
-
 local function close_panel()
   local p = panel
-  panel, forced, forced_open = nil, nil, false
+  panel = nil
   -- Po wczytaniu gry kontroler gracza (właściciel widgetu) już nie istnieje.
   if p and alive(p.widget) then pcall(function() p.widget:RemoveFromParent() end) end
 end
@@ -139,7 +157,7 @@ local function apply_and_close()
   -- To samo, co Ctrl+F7: czyści tweaki i czyta je ponownie, a zdarzenie data_reloaded woła
   -- register() z nowym config.json. Moduł wewnętrzny ModKitu, stąd pcall.
   deps.next_reason("menu")
-  local reloaded, e = pcall(function() require("dctmk.kit").reload_data() end)
+  local reloaded, e = pcall(function() DCT.reload() end)
   if not reloaded then
     DCT.warn("menu: nie mogę zastosować współczynników w tej wersji ModKitu; naciśnij Ctrl+F7 (%s)", tostring(e))
   end
@@ -190,30 +208,12 @@ end
 
 -- Pozycje -------------------------------------------------------------------------------
 
--- Pozycja kursora z pliku debug_mouse.txt w katalogu moda („x, y”), do testów bez ruszania
--- prawdziwej myszy. Bez pliku: nic.
-local function debug_mouse_xy()
-  local ok, x, y = pcall(function()
-    local f = io.open(DCT.mod.dir .. "/debug_mouse.txt", "rb")
-    if not f then return nil end
-    local text = f:read("a")
-    f:close()
-    return text:match("^%s*([%d%.%-]+)%s*,%s*([%d%.%-]+)")
-  end)
-  if ok and x and y then return tonumber(x), tonumber(y) end
-  return nil
-end
-
--- Pozycja kursora w pikselach viewportu, albo nil. Kolejność źródeł: podstawa z sondy, plik
--- testowy, biblioteka układu (jedyna droga, która w menu głównym daje liczby: kontroler gracza
--- zwraca tam fałsz i zera). Silnik podaje pozycję w jednostkach przed skalą interfejsu, więc
--- piksele wychodzą dopiero po pomnożeniu przez skalę (sprawdzone w grze: kliknięcia w „Zamknij”
--- i „X” bez tego trafiały 12,5% za daleko).
+-- Pozycja kursora w pikselach viewportu, albo nil. Jedyna droga, która w menu głównym daje
+-- liczby, to biblioteka układu: kontroler gracza zwraca tam fałsz i zera. Silnik podaje pozycję
+-- w jednostkach przed skalą interfejsu, więc piksele wychodzą dopiero po pomnożeniu przez skalę
+-- (sprawdzone w grze: kliknięcia w „Zamknij” i „X” bez tego trafiały 12,5% za daleko).
 local mouse_note = false
 local function mouse_xy()
-  if forced then return forced.x, forced.y end
-  local x, y = debug_mouse_xy()
-  if x then return x, y end
   local ok, mx, my = pcall(function()
     local pc, lib = DCT.player(), DCT.object(LAYOUT)
     local pos, scale = lib:GetMousePositionOnViewport(pc), lib:GetViewportScale(pc)
@@ -254,8 +254,9 @@ end
 local function start_hold(p)
   local now = os.clock()
   p.pressed = now
-  p.hold = { since = now, last = now, repeats = 0 }
-  if not forced and button_down() == false then
+  local down = button_down()
+  p.hold = down == true and { since = now, last = now, repeats = 0 } or nil
+  if down == false then
     key_broken = true
     DCT.log("stan przycisku w Slate mówi „puszczony” przy naciśnięciu; o puszczeniu decyduje rytm wołań")
   end
@@ -412,6 +413,25 @@ local function build_menu(m)
     m.list:SetScrollbarPadding(SCROLLBAR_PAD)
     m.list:SetAlwaysShowScrollbar(true)
   end)
+  local title = ui.text(m.tree, T.preset_heading:upper(), s.CaptionSize, s.TextMuted, "SemiBold")
+  m.list:AddChild(title)
+  items[#items + 1] = title
+  local row = new("HorizontalBox", m.tree)
+  local controls = {}
+  m.preset_row, m.preset_controls = row, controls
+  m.list:AddChild(row)
+  items[#items + 1] = row
+  for index, preset in ipairs(PRESETS) do
+    local left = index == 1 and 0 or 8
+    local control = m:button_at(function(widget) add_to_row(row, widget, left) end,
+      T.presets[index], "Secondary", function()
+        for i, key in ipairs(PRESET_KEYS) do
+          working[key] = preset.values and preset.values[i] or deps.DEFAULTS[key]
+        end
+      end)
+    control.preset = true
+    controls[index] = control
+  end
   for i, keys in ipairs(ROWS) do
     -- Nagłówek sekcji jak m:section, tylko zapisany do items: jego wysokość liczy się w układzie.
     local title = ui.text(m.tree, T.sections[i]:upper(), s.CaptionSize, s.TextMuted, "SemiBold")
@@ -419,9 +439,6 @@ local function build_menu(m)
     items[#items + 1] = title
     for _, key in ipairs(keys) do add_card(m, sliders, items, base, key) end
   end
-  m:button(T.defaults, "Secondary", function()
-    for key in pairs(deps.DEFAULTS) do working[key] = deps.DEFAULTS[key] end
-  end)
   m:button(T.apply, "Primary", apply_and_close)
   m:button(T.close, "Ghost", close_panel)
 end
@@ -431,8 +448,8 @@ local function paint_loop()
   local p = panel
   if not p then return true end
   if not alive(p.widget) then panel = nil; return true end
-  if not forced and p.hold and hold_over(p, os.clock()) then p.hold, p.drag = nil, nil end
-  if p.drag then -- przeciąganie: kursor odpytywany co odczyt, aż do puszczenia
+  if p.hold and hold_over(p, os.clock()) then p.hold, p.drag = nil, nil end
+  if p.drag and button_down() == true then -- przeciąganie: kursor odpytywany co odczyt, aż do puszczenia
     local lay = layout(p) -- układ od nowa: opisy zmieniają wysokość razem z wartością
     if lay then
       p.lay = lay
@@ -450,13 +467,13 @@ local function paint_loop()
 end
 
 local function open_panel()
+  T = deps.language() == "pl" and PL or EN
   if panel then return end -- tylko jeden panel naraz
   local pc, ui = DCT.player(), DCT.ui
   if not pc or type(ui) ~= "table" or type(ui.menu) ~= "function" then
     DCT.warn("menu: brak kontrolera gracza albo DCT.ui w tej wersji ModKitu")
     return
   end
-  T = T or TEXT[game_lang()]
   working = deps.read_config()
   local ok, m = pcall(ui.menu, { title = T.title, subtitle = T.subtitle, width = PANEL_WIDTH, height = PANEL_HEIGHT, build = build_menu })
   if not ok then DCT.warn("menu: %s", tostring(m)); return end
@@ -565,6 +582,19 @@ layout = function(p)
       local bar_w = PANEL_WIDTH - 2 * s.SpaceXL - s.SpaceM - SCROLLBAR - 2 * SCROLLBAR_PAD - 2 * s.SpaceL - 2 * SLIDER_PAD
       out.sliders[sl.key] = rect(s.SpaceXL + s.SpaceL + SLIDER_PAD, top + y + line_h + 6 + 4, bar_w, SLIDER_HEIGHT)
     end
+    if item == m.preset_row then
+      local x = s.SpaceXL
+      for _, control in ipairs(m.preset_controls) do
+        local width = width_of(control.box)
+        if not width or width <= 0 then return nil, "missing preset button width" end
+        local first = math.max(0, y)
+        local last = math.min(visible, y + heights[i])
+        if last > first then
+          out.buttons[control] = rect(x, top + first, width, last - first)
+        end
+        x = x + width + 8
+      end
+    end
     y = y + heights[i]
   end
 
@@ -572,7 +602,7 @@ layout = function(p)
   -- m.controls miesza przyciski z wpisami odświeżania kart, więc bierze tylko te z przyciskiem.
   local buttons = {}
   for _, c in ipairs(m.controls) do
-    if c.fn and alive(c.box) then buttons[#buttons + 1] = c end
+    if c.fn and not c.preset and alive(c.box) then buttons[#buttons + 1] = c end
   end
   local xw = width_of(buttons[1] and buttons[1].box)
   if not xw or xw <= 0 then return nil, "brak szerokości „X”" end
@@ -606,7 +636,7 @@ end
 
 local function start_drag(p, sl, n, how)
   start_hold(p)
-  p.drag = sl
+  p.drag = button_down() == true and sl or nil
   set_index(sl, n)
   DCT.log("klik (%s): suwak %s -> x%s", how, sl.key, num(working[sl.key]))
 end
@@ -664,7 +694,7 @@ local function on_key_press()
   local p = panel
   if not p then return end
   local now, h = os.clock(), p.hold
-  if h and not forced then -- trwa trzymanie: kolejne wołanie jest powtórzeniem, puszczeniem albo nowym naciśnięciem
+  if h then -- trwa trzymanie: kolejne wołanie jest powtórzeniem, puszczeniem albo nowym naciśnięciem
     local down, gap = button_down(), now - h.last
     -- Bez stanu przycisku wołanie zgodne z rytmem powtórzeń jest powtórzeniem; poza rytmem to nowe
     -- naciśnięcie, bo poprzedne wołanie było puszczeniem. h.t to odstęp między powtórzeniami.
@@ -708,7 +738,6 @@ local function in_menu_world()
 end
 
 local function watch()
-  if forced_open then return end -- panel otwarty przez sondę: obserwacja okna gry nie miesza się
   if not in_menu_world() then
     ticks, offered = 0, false
     if panel then close_panel() end
@@ -743,42 +772,8 @@ function M.start(d)
   -- w grze 1.0.2), więc lewy przycisk idzie z podpięcia klawisza.
   local ok, e = pcall(DCT.key, "LEFT_MOUSE_BUTTON", on_key_press)
   if not ok then DCT.warn("menu: lewy przycisk myszy niepodpięty: %s", tostring(e)) end
-  -- Do testów bez prawdziwej myszy: Ctrl+Shift+Alt+F6 woła to samo, co naciśnięcie albo
-  -- puszczenie lewego przycisku, a pozycję kursora bierze z debug_mouse.txt.
-  pcall(DCT.key, "F6", { "CONTROL", "SHIFT", "ALT" }, on_key_press)
   DCT.every(150, watch)
   DCT.log("menu: czekam na okno „Rozpocznij grę” w menu głównym")
-end
-
--- Interfejs dla sond: z innego moda `DCT.import("HardMode")`. Pozwala przećwiczyć panel w grze
--- bez myszy i klawiatury. open() pokazuje panel także bez okna gry (tylko w menu głównym).
-function M.api()
-  return {
-    open = function()
-      if not in_menu_world() then return false end -- panel należy do menu głównego, także dla sond
-      offered, forced_open = true, true
-      open_panel()
-      return panel ~= nil
-    end,
-    press = function(x, y) forced = { x = x, y = y }; on_key_press() end, -- naciśnięcie na pozycji
-    move = function(x, y) forced = { x = x, y = y } end, -- ruch z trzymanym przyciskiem
-    release = function() forced = nil; if panel then panel.drag, panel.hold = nil, nil end end, -- puszczenie
-    close = close_panel,
-    -- Położenia w pikselach viewportu: sliders[klucz] = { x, y, w, h }, buttons[kontrolka];
-    -- drugi wynik to powód, gdy położeń nie da się liczyć.
-    rects = function()
-      if not panel then return nil, "panel zamknięty" end
-      return layout(panel)
-    end,
-    state = function()
-      local out = { open = panel ~= nil }
-      if panel then
-        out.drag = panel.drag and panel.drag.key or false
-        for _, sl in ipairs(panel.sliders) do out[sl.key] = working[sl.key] end
-      end
-      return out
-    end,
-  }
 end
 
 return M

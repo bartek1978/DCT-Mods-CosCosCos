@@ -11,6 +11,9 @@
 -- to samo, co Ctrl+F7.
 
 local DEFAULTS = {
+  earnings = 1,
+  xp_gain = 1,
+  xp_required = 1,
   failure_rate = 2, -- awarie: czas między nimi podzielony przez tę wartość
   repair_time = 1, -- czas przytrzymania napraw razy ta wartość
   build_cost = 1.5, -- koszt budowy razy ta wartość
@@ -23,6 +26,9 @@ local DEFAULTS = {
 -- Te same granice co w mod.json. Launcher pilnuje ich w swoim oknie,
 -- ale config.json można też edytować ręcznie.
 local LIMITS = {
+  earnings = { 0.25, 5 },
+  xp_gain = { 0.25, 5 },
+  xp_required = { 0.25, 5 },
   failure_rate = { 0.25, 5 },
   repair_time = { 0.25, 3 },
   build_cost = { 0.25, 5 },
@@ -52,6 +58,11 @@ local REPAIR_HOLDS = {
 
 local CATALOG = "/Game/DCT/Data/DA_DCT_HardwareCatalog.DA_DCT_HardwareCatalog"
 
+local ProjectEarnings = require("project_earnings")
+
+local PROGRESSION = "/Game/DCT/Data/DA_DCT_Progression.DA_DCT_Progression"
+local XP_AWARDS = { "NewTypeLaunchXP", "XPPerDollar", "XPPerExpectedDollar", "XPPerTrainingToken" }
+
 local function setting(raw, key)
   local lo, hi = LIMITS[key][1], LIMITS[key][2]
   local v = tonumber(raw[key])
@@ -66,13 +77,17 @@ local function setting(raw, key)
   return clamped
 end
 
+local function language()
+  return DCT.config({ lang = "en" }).lang == "pl" and "pl" or "en"
+end
+
 local function read_config()
   local raw, cfg = DCT.config(DEFAULTS), {}
   for key in pairs(DEFAULTS) do cfg[key] = setting(raw, key) end
   return cfg
 end
 
-local ORDER = { "failure_rate", "repair_time", "build_cost", "part_cost", "refund", "delivery_time", "late_interest" }
+local ORDER = { "failure_rate", "repair_time", "build_cost", "part_cost", "refund", "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings" }
 
 -- Ten sam układ, co plik z launchera: komentarze i kolejność zostają, żeby dało się go edytować ręcznie.
 local function save_config(cfg)
@@ -82,10 +97,12 @@ local function save_config(cfg)
     "  // Launcher zapisuje ten plik tylko przy wyłączonej grze.",
     "  // Edycja w trakcie gry: zapisz plik i naciśnij Ctrl+F7.",
   }
+  lines[#lines + 1] = ('  "lang": %q,'):format(language())
   for i, key in ipairs(ORDER) do
     lines[#lines + 1] = ("  %q: %s%s"):format(key, ("%g"):format(cfg[key]), i < #ORDER and "," or "")
   end
   lines[#lines + 1] = "}"
+  ProjectEarnings.prepare(cfg.earnings, language())
   local f, e = io.open(DCT.mod.dir .. "/config.json", "wb")
   if not f then error("nie można zapisać config.json: " .. tostring(e), 0) end
   f:write(table.concat(lines, "\n"), "\n")
@@ -119,9 +136,14 @@ local function tweak_catalog_prices(factor)
   DCT.tweak({ target = "asset:" .. CATALOG, mul = ops })
 end
 
+-- Runtime-only experiment. Product amounts and display text are adjusted at
+-- their consumers, so a save retains the game's original product rates.
 local function register(reason)
   catalog_done = false
   local cfg = read_config()
+  local ok, changed = pcall(ProjectEarnings.prepare, cfg.earnings, language())
+  if not ok then DCT.warn("ProjectManager Earnings: %s", tostring(changed)) end
+  if ok and changed and reason ~= "start" and reason ~= "menu" then DCT.reload() end
   local count = 0
   local function add(entry)
     DCT.tweak(entry)
@@ -156,10 +178,29 @@ local function register(reason)
     add({ target = "settings:DCTLoanSettings", mul = { LateInterestPerMinute = cfg.late_interest } })
   end
 
+  DCT.log("Earnings multiplier (%s): x%s", reason, cfg.earnings)
+  if cfg.earnings ~= 1 then
+    local coin_prices = {}
+    for i = 1, 3 do coin_prices["Coins[" .. i .. "].BasePrice"] = cfg.earnings end
+    add({ target = "settings:DCTMiningSettings", mul = coin_prices })
+    add({ target = "settings:DCTPlatformSettings", mul = { BasePrice = cfg.earnings } })
+    add({ target = "settings:DCTCloudSettings", mul = { PayMin = cfg.earnings, PayMax = cfg.earnings } })
+  end
+  if cfg.xp_gain ~= 1 then
+    add({ target = "asset:" .. PROGRESSION, mul = scaled(XP_AWARDS, cfg.xp_gain) })
+  end
+  if cfg.xp_required ~= 1 then
+    local thresholds = {}
+    for level = 2, 12 do
+      thresholds["Levels[" .. level .. "].XPRequired"] = cfg.xp_required
+    end
+    add({ target = "asset:" .. PROGRESSION, mul = thresholds })
+  end
+
   DCT.log("współczynniki (%s): awarie x%s, naprawy x%s, budowa x%s, części x%s, zwrot x%s, dostawy x%s, "
     .. "odsetki za spóźnienie x%s; tweaków: %d",
     reason, cfg.failure_rate, cfg.repair_time, cfg.build_cost, cfg.part_cost, cfg.refund,
-    cfg.delivery_time, cfg.late_interest, count)
+    cfg.delivery_time, cfg.late_interest, cfg.xp_gain, cfg.xp_required, cfg.earnings, count)
 end
 
 register("start")
@@ -178,8 +219,12 @@ local ok, e = pcall(function()
   local menu = require("menu")
   menu.start({
     DEFAULTS = DEFAULTS, LIMITS = LIMITS, read_config = read_config,
-    save_config = save_config, next_reason = next_reason,
+    save_config = save_config, next_reason = next_reason, language = language,
   })
-  DCT.export(menu.api()) -- dla sond: DCT.import("HardMode") z innego moda
 end)
 if not ok then DCT.warn("panel w menu głównym wyłączony: %s", tostring(e)) end
+
+local forecast_ok, forecast_error = pcall(function()
+  require("forecast").start(read_config, language)
+end)
+if not forecast_ok then DCT.warn("Update forecast: %s", tostring(forecast_error)) end

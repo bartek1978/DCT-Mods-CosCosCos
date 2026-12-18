@@ -1,13 +1,10 @@
 {
   "id": "HardMode",
   "name": "Hard Mode",
-  "version": "0.2.1",
+  "version": "0.3.11-project-manager",
   "author": "CosCosCos",
-  "description": "Configurable difficulty: breakdown frequency, repair time, build and part costs, refunds, delivery time and late-payment interest. Every setting is a factor; 1 is the game's own value. In the main menu, the factors open above the Start game window after New game or Load game.",
-  "descriptions": {
-    "pl": "Konfigurowalny tryb trudny: częstotliwość awarii, czas napraw, koszty budowy i części, zwroty, czas dostawy i odsetki za spóźnienie raty. Każde ustawienie to mnożnik; 1 to wartość z gry. W menu głównym współczynniki otwierają się nad oknem „Rozpocznij grę” po kliknięciu „Nowa gra” albo „Wczytaj grę”."
-  },
-  "min_modkit": "0.5.3",
+  "description": "Adjust difficulty, experience gain, level thresholds, and earnings. Choose a preset or fine-tune individual settings before starting or loading a game.",
+  "min_modkit": "0.8.3",
   "multiplayer": "host_only",
   "settings": [
     {
@@ -18,7 +15,10 @@
       "max": 5,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Breakdown frequency", "pl": "Częstotliwość awarii" },
+      "label": {
+        "en": "Breakdown frequency",
+        "pl": "Częstotliwość awarii"
+      },
       "help": {
         "en": "2: breakdowns twice as often. 0.5: half as often. 1: like the game. Changes the average time between incidents, the minimum gaps between failures and mainframe blade failures.",
         "pl": "2: awarie dwa razy częściej. 0,5: dwa razy rzadziej. 1: jak w grze. Zmienia średni czas między incydentami, minimalne przerwy między awariami i awarie łopat mainframe'a."
@@ -32,7 +32,10 @@
       "max": 3,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Repair hold time", "pl": "Czas napraw" },
+      "label": {
+        "en": "Repair hold time",
+        "pl": "Czas napraw"
+      },
       "help": {
         "en": "How long you hold the button for repairs and service: valves, levers, crank, coolant, restarts. 2: twice as long. 1: like the game.",
         "pl": "Jak długo trzymasz przycisk przy naprawach i serwisie: zawory, dźwignie, korba, chłodziwo, restarty. 2: dwa razy dłużej. 1: jak w grze."
@@ -46,7 +49,10 @@
       "max": 5,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Build cost", "pl": "Koszt budowy" },
+      "label": {
+        "en": "Build cost",
+        "pl": "Koszt budowy"
+      },
       "help": {
         "en": "Price of everything you build: racks, distributors, generators, shelves. 1.5: 50 % more. 1: like the game.",
         "pl": "Cena wszystkiego, co budujesz: szafy, rozdzielacze, generatory, półki. 1,5: 50 % drożej. 1: jak w grze."
@@ -60,7 +66,10 @@
       "max": 5,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Hardware cost", "pl": "Cena części" },
+      "label": {
+        "en": "Hardware cost",
+        "pl": "Cena części"
+      },
       "help": {
         "en": "Price of hardware parts: CPUs, GPUs, RAM, power supplies, drives. 1.5: 50 % more. 1: like the game.",
         "pl": "Cena części: procesory, karty graficzne, pamięci RAM, zasilacze, dyski. 1,5: 50 % drożej. 1: jak w grze."
@@ -74,7 +83,10 @@
       "max": 1,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Refund when selling", "pl": "Zwrot przy sprzedaży" },
+      "label": {
+        "en": "Refund when selling",
+        "pl": "Zwrot przy sprzedaży"
+      },
       "help": {
         "en": "Share of the price you get back when you remove something you built. 0.5: half of the game's refund. 0: nothing. 1: like the game. Cannot go above the game's value.",
         "pl": "Jaka część ceny wraca przy rozbieraniu zbudowanych rzeczy. 0,5: połowa zwrotu z gry. 0: nic. 1: jak w grze. Nie wyjdzie powyżej wartości z gry."
@@ -88,7 +100,10 @@
       "max": 5,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Delivery time", "pl": "Czas dostawy" },
+      "label": {
+        "en": "Delivery time",
+        "pl": "Czas dostawy"
+      },
       "help": {
         "en": "How long supply deliveries take, normal and express. 2: twice as long. 0.5: twice as fast. 1: like the game.",
         "pl": "Jak długo trwa dostawa materiałów, zwykła i ekspresowa. 2: dwa razy dłużej. 0,5: dwa razy szybciej. 1: jak w grze."
@@ -102,11 +117,87 @@
       "max": 5,
       "step": 0.25,
       "unit": "x",
-      "label": { "en": "Late-payment interest", "pl": "Odsetki za spóźnienie" },
+      "label": {
+        "en": "Late-payment interest",
+        "pl": "Odsetki za spóźnienie"
+      },
       "help": {
         "en": "Interest per minute on a loan payment that is late. 2: twice as high. 0: none. 1: like the game.",
         "pl": "Odsetki naliczane co minutę od spóźnionej raty pożyczki. 2: dwa razy wyższe. 0: brak. 1: jak w grze."
       }
+    },
+    {
+      "key": "xp_gain",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "XP gain",
+        "pl": "Zdobywane EXP"
+      },
+      "help": {
+        "en": "Scales XP earned from projects and training.",
+        "pl": "Zmienia ilość EXP zdobywanego za projekty i trening."
+      }
+    },
+    {
+      "key": "xp_required",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "XP required to level up",
+        "pl": "EXP wymagane do awansu"
+      },
+      "help": {
+        "en": "Scales the total XP required to reach each level.",
+        "pl": "Zmienia łączną ilość EXP potrzebną do awansu."
+      }
+    },
+    {
+      "key": "earnings",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Earnings",
+        "pl": "Zarobki"
+      },
+      "help": {
+        "en": "Scales product payouts and product-card rates when the runtime hooks are reached, plus AI platform, mining, and cloud earnings.",
+        "pl": "Zmienia przychody z produktów, platformy AI, kopania i wynajmu w chmurze."
+      }
+    },
+    {
+      "key": "lang",
+      "type": "choice",
+      "default": "en",
+      "label": {
+        "en": "Language",
+        "pl": "Język"
+      },
+      "options": [
+        {
+          "value": "en",
+          "label": "English"
+        },
+        {
+          "value": "pl",
+          "label": "Polski"
+        }
+      ]
     }
-  ]
+  ],
+  "descriptions": {
+    "pl": "Zmieniaj poziom trudności, tempo zdobywania EXP, progi awansu i zarobki. Wybierz ustawienia przed rozpoczęciem lub wczytaniem gry."
+  }
 }
