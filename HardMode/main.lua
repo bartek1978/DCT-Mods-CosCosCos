@@ -198,7 +198,7 @@ local function register(reason)
   end
 
   DCT.log("współczynniki (%s): awarie x%s, naprawy x%s, budowa x%s, części x%s, zwrot x%s, dostawy x%s, "
-    .. "odsetki za spóźnienie x%s; tweaków: %d",
+    .. "odsetki za spóźnienie x%s; XP x%s, próg XP x%s, zarobki x%s; tweaków: %d",
     reason, cfg.failure_rate, cfg.repair_time, cfg.build_cost, cfg.part_cost, cfg.refund,
     cfg.delivery_time, cfg.late_interest, cfg.xp_gain, cfg.xp_required, cfg.earnings, count)
 end

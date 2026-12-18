@@ -1,5 +1,9 @@
 # Difficulty & Earnings changelog
 
+## Difficulty & Earnings 0.3.14
+
+- Fix startup when XP gain uses a fractional multiplier.
+
 ## Difficulty & Earnings 0.3.13
 
 - Show After launch or After update alongside Change in the forecast while editing a product plan. Both rates include Earnings once.

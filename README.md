@@ -4,7 +4,7 @@ Three independent, unofficial host-side mods. Install any combination. Each requ
 
 | Mod | Source version | Features |
 | --- | --- | --- |
-| [Difficulty & Earnings](HardMode/) | 0.3.13 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
+| [Difficulty & Earnings](HardMode/) | 0.3.14 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
 | [Level-Based Build Limits](BuildLimit/) | 0.2.1 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
 | [Rack Cable Groups](DistributorGroups/) | 0.1.3 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
 
