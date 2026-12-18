@@ -12,6 +12,8 @@
 
 local DEFAULTS = {
   earnings = 1,
+  cooling_cost = 1,
+  power_cost = 1,
   xp_gain = 1,
   xp_required = 1,
   failure_rate = 2, -- awarie: czas między nimi podzielony przez tę wartość
@@ -27,6 +29,8 @@ local DEFAULTS = {
 -- ale config.json można też edytować ręcznie.
 local LIMITS = {
   earnings = { 0.25, 5 },
+  cooling_cost = { 0.25, 5 },
+  power_cost = { 0.25, 5 },
   xp_gain = { 0.25, 5 },
   xp_required = { 0.25, 5 },
   failure_rate = { 0.25, 5 },
@@ -59,6 +63,7 @@ local REPAIR_HOLDS = {
 local CATALOG = "/Game/DCT/Data/DA_DCT_HardwareCatalog.DA_DCT_HardwareCatalog"
 
 local ProjectEarnings = require("project_earnings")
+local OperatingCosts = require("operating_costs")
 
 local PROGRESSION = "/Game/DCT/Data/DA_DCT_Progression.DA_DCT_Progression"
 local XP_AWARDS = { "NewTypeLaunchXP", "XPPerDollar", "XPPerExpectedDollar", "XPPerTrainingToken" }
@@ -87,7 +92,7 @@ local function read_config()
   return cfg
 end
 
-local ORDER = { "failure_rate", "repair_time", "build_cost", "part_cost", "refund", "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings" }
+local ORDER = { "failure_rate", "repair_time", "build_cost", "part_cost", "refund", "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings", "cooling_cost", "power_cost" }
 
 -- Ten sam układ, co plik z launchera: komentarze i kolejność zostają, żeby dało się go edytować ręcznie.
 local function save_config(cfg)
@@ -102,7 +107,6 @@ local function save_config(cfg)
     lines[#lines + 1] = ("  %q: %s%s"):format(key, ("%g"):format(cfg[key]), i < #ORDER and "," or "")
   end
   lines[#lines + 1] = "}"
-  ProjectEarnings.prepare(cfg.earnings, language())
   local f, e = io.open(DCT.mod.dir .. "/config.json", "wb")
   if not f then error("nie można zapisać config.json: " .. tostring(e), 0) end
   f:write(table.concat(lines, "\n"), "\n")
@@ -140,7 +144,9 @@ end
 -- their consumers, so a save retains the game's original product rates.
 local function register(reason)
   catalog_done = false
+  OperatingCosts.reset()
   local cfg = read_config()
+  OperatingCosts.register(cfg)
   local ok, changed = pcall(ProjectEarnings.prepare, cfg.earnings, language())
   if not ok then DCT.warn("ProjectManager Earnings: %s", tostring(changed)) end
   if ok and changed and reason ~= "start" and reason ~= "menu" then DCT.reload() end
@@ -203,10 +209,30 @@ local function register(reason)
     cfg.delivery_time, cfg.late_interest, cfg.xp_gain, cfg.xp_required, cfg.earnings, count)
 end
 
+local function apply_config(cfg)
+  local current = read_config()
+  local changed = false
+  for _, key in ipairs(ORDER) do
+    if cfg[key] ~= current[key] then changed = true; break end
+  end
+  if not changed then return end
+
+  save_config(cfg)
+  if ProjectEarnings.prepare(cfg.earnings, language()) then
+    next_reason("menu")
+    DCT.reload()
+  else
+    DCT.untweak()
+    register("menu")
+  end
+end
+
 register("start")
 
 DCT.on("game_ready", function()
-  tweak_catalog_prices(setting(DCT.config(DEFAULTS), "part_cost"))
+  local cfg = read_config()
+  tweak_catalog_prices(cfg.part_cost)
+  OperatingCosts.register(cfg)
 end)
 
 DCT.on("data_reloaded", function()
@@ -219,7 +245,7 @@ local ok, e = pcall(function()
   local menu = require("menu")
   menu.start({
     DEFAULTS = DEFAULTS, LIMITS = LIMITS, read_config = read_config,
-    save_config = save_config, next_reason = next_reason, language = language,
+    apply_config = apply_config, language = language,
   })
 end)
 if not ok then DCT.warn("panel w menu głównym wyłączony: %s", tostring(e)) end

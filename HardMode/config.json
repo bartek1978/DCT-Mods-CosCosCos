@@ -9,5 +9,7 @@
   "xp_gain": 1,
   "xp_required": 1,
   "earnings": 1,
-  "lang": "en"
+  "lang": "en",
+  "cooling_cost": 1,
+  "power_cost": 1
 }

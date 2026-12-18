@@ -102,12 +102,13 @@ local ROWS = {
 local PRESET_KEYS = {
   "failure_rate", "repair_time", "build_cost", "part_cost", "refund",
   "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings",
+  "cooling_cost", "power_cost",
 }
 local PRESETS = {
-  { values = { 0.5, 0.75, 0.75, 0.75, 1, 0.75, 0.5, 1.5, 0.75, 1.5 } },
+  { values = { 0.5, 0.75, 0.75, 0.75, 1, 0.75, 0.5, 1.5, 0.75, 1.5, 0.85, 0.85 } },
   {},
-  { values = { 3, 1.5, 2, 2, 0.75, 2, 2, 0.75, 1.5, 0.75 } },
-  { values = { 5, 2, 3, 3, 0.5, 3, 3, 0.5, 2, 0.5 } },
+  { values = { 3, 1.5, 2, 2, 0.75, 2, 2, 0.75, 1.5, 0.75, 1.10, 1.10 } },
+  { values = { 5, 2, 3, 3, 0.5, 3, 3, 0.5, 2, 0.5, 1.20, 1.20 } },
 }
 local STEP = 0.25 -- ten sam krok co w mod.json
 local PANEL_WIDTH, PANEL_HEIGHT = 700, 1040 -- jednostki interfejsu gry; okno gry ma ich ok. 1117 w pionie
@@ -132,6 +133,7 @@ local LIVE = {
 -- main.lua: DEFAULTS, LIMITS, read_config, save_config, next_reason
 local deps
 local panel, working, offered -- offered: panel pokazany dla bieżącego otwarcia okna gry
+local cached_panel
 local seen_hidden = false
 local made = 0 -- licznik nazw widgetów
 
@@ -144,22 +146,23 @@ end
 local function close_panel()
   local p = panel
   panel = nil
-  -- Po wczytaniu gry kontroler gracza (właściciel widgetu) już nie istnieje.
+  if not p then return end
+  p.hold, p.drag, p.pressed, p.lay, p.timer = nil, nil, nil, nil, nil
+  if alive(p.widget) then p.widget:SetVisibility(COLLAPSED) end
+end
+
+local function discard_panel()
+  panel = nil
+  local p = cached_panel
+  cached_panel = nil
   if p and alive(p.widget) then pcall(function() p.widget:RemoveFromParent() end) end
 end
 
 local function apply_and_close()
-  local ok, err = pcall(deps.save_config, working)
+  local ok, err = pcall(deps.apply_config, working)
   if not ok then
-    DCT.warn("menu: config.json nie zapisany (%s); współczynniki bez zmian", tostring(err))
+    DCT.warn("menu: nie można zastosować ustawień (%s)", tostring(err))
     return
-  end
-  -- To samo, co Ctrl+F7: czyści tweaki i czyta je ponownie, a zdarzenie data_reloaded woła
-  -- register() z nowym config.json. Moduł wewnętrzny ModKitu, stąd pcall.
-  deps.next_reason("menu")
-  local reloaded, e = pcall(function() DCT.reload() end)
-  if not reloaded then
-    DCT.warn("menu: nie mogę zastosować współczynników w tej wersji ModKitu; naciśnij Ctrl+F7 (%s)", tostring(e))
   end
   close_panel()
 end
@@ -307,58 +310,33 @@ local function set_index(sl, n)
 end
 local function index_of(sl) return math.floor((working[sl.key] - deps.LIMITS[sl.key][1]) / STEP + 0.5) end
 
--- Suwak: ramka z segmentami, jeden na każdą wartość. Segmenty do bieżącej wartości są
--- niebieskie, bieżący jaśniejszy, reszta przezroczysta i widać przez nią tło ramki.
--- Kliknięcie wybiera segment pod kursorem; w trakcie przeciągania wartość podąża za kursorem.
-local SLIDER_PAD = 3 -- boczne wypełnienie ramki: o tyle pasek jest węższy od swojego pola
+-- Pasek pokazuje wartość. Pozycja kursora wybiera krok z zakresu ustawienia.
+local SLIDER_PAD = 3
 local function make_slider(tree, key)
   local ui = DCT.ui
   local s = ui.style()
   local lo, hi = deps.LIMITS[key][1], deps.LIMITS[key][2]
-  local row = new("HorizontalBox", tree)
-  local holder = new("SizeBox", tree)
-  local clear = { R = 0, G = 0, B = 0, A = 0 }
-  local sl = { key = key, segs = {}, colors = {}, steps = math.floor((hi - lo) / STEP + 0.5), row = row, holder = holder }
-  for _ = 0, sl.steps do
-    local seg = ui.box(tree, clear, clear, 4, 0, pad(0))
-    local slot = row:AddChildToHorizontalBox(seg)
-    slot:SetPadding(pad(1, 0))
-    slot:SetSize({ SizeRule = STRETCH, Value = 1 })
-    slot:SetVerticalAlignment(FILL) -- segment bez zawartości nie ma wysokości: wypełnia pasek
-    sl.segs[#sl.segs + 1] = seg
-  end
-  holder:SetHeightOverride(SLIDER_HEIGHT)
-  holder:SetContent(row)
-  local frame = new("SizeBox", tree) -- ramka daje paskowi wysokość
+  local fill = new("ProgressBar", tree)
+  fill:SetFillColorAndOpacity(s.AccentBright)
+
+  local frame = new("SizeBox", tree)
   frame:SetHeightOverride(SLIDER_HEIGHT + 8)
   local track = ui.box(tree, s.InputFill, s.InputOutline, s.SmallCornerRadius, 1, pad(SLIDER_PAD, 4))
-  track:SetContent(holder)
+  track:SetContent(fill)
   frame:SetContent(track)
-  sl.frame = frame
 
-  -- Segment na danej pozycji; r = pasek w pikselach viewportu (patrz layout()); dragging: szeroki
-  -- pas w pionie, żeby wyjechanie z paska nie zrywało przeciągania.
+  local sl = { key = key, steps = math.floor((hi - lo) / STEP + 0.5), frame = frame }
   function sl:index_at(mx, my, dragging, r)
     if not r then return nil end
     local band = dragging and DRAG_BAND or 0
-    if my < r.y - band or my > r.y + r.h + band or mx < r.x - 8 or mx > r.x + r.w + 8 then return nil end
+    local top = dragging and r.y or r.top
+    local bottom = dragging and (r.y + r.h) or r.bottom
+    if my < top - band or my > bottom + band or mx < r.x - 8 or mx > r.x + r.w + 8 then return nil end
     return math.max(0, math.min(self.steps, math.floor((mx - r.x) / r.w * (self.steps + 1))))
   end
-  -- Bez położeń kontrolek: segment, który silnik uznaje za najechany.
-  function sl:hovered_index()
-    for i, seg in ipairs(self.segs) do
-      if hovered(seg) then return i - 1 end
-    end
-  end
+
   function sl:update()
-    local n = index_of(self)
-    for i, seg in ipairs(self.segs) do
-      local color = i - 1 == n and s.AccentBright or (i - 1 < n and s.Accent or clear)
-      if self.colors[i] ~= color then
-        self.colors[i] = color
-        seg:SetBrushColor(color)
-      end
-    end
+    fill:SetPercent((index_of(self) + 1) / (self.steps + 1))
   end
   return sl
 end
@@ -393,9 +371,12 @@ local function add_card(m, sliders, items, base, key)
   items[#items + 1] = gap
   sl.gap, sl.line, sl.info = gap, head, info -- wysokości nad paskiem w tej karcie
 
-  local last_value, last_info
+  local last_value, last_info, last_multiplier
   m.controls[#m.controls + 1] = { update = function()
-    local v, i = T.value:format(num(working[key])), info_text(key, working[key], base)
+    local multiplier = working[key]
+    if multiplier == last_multiplier then return end
+    last_multiplier = multiplier
+    local v, i = T.value:format(num(multiplier)), info_text(key, multiplier, base)
     if v ~= last_value then last_value = v; value:SetText(FText(v)) end
     if i ~= last_info then last_info = i; info:SetText(FText(i)) end
     sl:update()
@@ -443,25 +424,20 @@ local function build_menu(m)
   m:button(T.close, "Ghost", close_panel)
 end
 
-local layout -- zdefiniowane niżej: liczy położenia kontrolek; przeciąganie odświeża je co odczyt
-local function paint_loop()
-  local p = panel
-  if not p then return true end
+local layout -- zdefiniowane niżej: liczy położenia kontrolek przy naciśnięciu
+local function paint_loop(p)
+  if panel ~= p then return true end
   if not alive(p.widget) then panel = nil; return true end
   if p.hold and hold_over(p, os.clock()) then p.hold, p.drag = nil, nil end
-  if p.drag and button_down() == true then -- przeciąganie: kursor odpytywany co odczyt, aż do puszczenia
-    local lay = layout(p) -- układ od nowa: opisy zmieniają wysokość razem z wartością
-    if lay then
-      p.lay = lay
-      local mx, my = mouse_xy()
-      local n = mx and p.drag:index_at(mx, my, true, lay.sliders[p.drag.key]) or nil
-      if n and n ~= index_of(p.drag) then set_index(p.drag, n) end
-    end
+  if p.drag and button_down() == true then
+    local mx, my = mouse_xy()
+    local n = mx and p.drag:index_at(mx, my, true, p.lay.sliders[p.drag.key])
+    if n and n ~= index_of(p.drag) then set_index(p.drag, n) end
   end
   local ok, e = pcall(p.menu.paint, p.menu)
   if not ok then
     DCT.warn("menu zamknięte: %s", tostring(e))
-    close_panel()
+    discard_panel()
     return true
   end
 end
@@ -475,6 +451,22 @@ local function open_panel()
     return
   end
   working = deps.read_config()
+  local cached = cached_panel
+  if cached and cached.language == T and alive(cached.widget) and alive(cached.owner)
+    and cached.owner:GetFullName() == pc:GetFullName() then
+    cached.moved = os.clock()
+    cached.menu:paint()
+    cached.widget:SetVisibility(4)
+    panel = cached
+    local timer = {}
+    cached.timer = timer
+    DCT.every(50, function()
+      if cached.timer ~= timer then return true end
+      return paint_loop(cached)
+    end)
+    return
+  end
+  discard_panel()
   local ok, m = pcall(ui.menu, { title = T.title, subtitle = T.subtitle, width = PANEL_WIDTH, height = PANEL_HEIGHT, build = build_menu })
   if not ok then DCT.warn("menu: %s", tostring(m)); return end
   local built, w = pcall(m.build, m, pc)
@@ -485,8 +477,14 @@ local function open_panel()
   w.bIsFocusable = false -- klawiatura zostaje przy oknie gry, więc Esc zamyka oba
   w:SetVisibility(4) -- widoczny, sam nie łapie myszy
   w:AddToViewport(50) -- nad oknem gry
-  panel = { menu = m, widget = w, sliders = m.sliders, moved = os.clock() }
-  DCT.every(50, paint_loop)
+  local p = { menu = m, widget = w, owner = pc, language = T, sliders = m.sliders, moved = os.clock() }
+  panel, cached_panel = p, p
+  local timer = {}
+  p.timer = timer
+  DCT.every(50, function()
+    if p.timer ~= timer then return true end
+    return paint_loop(p)
+  end)
   DCT.log("menu otwarte nad oknem „Rozpocznij grę”")
 end
 
@@ -580,7 +578,13 @@ layout = function(p)
       -- w karcie: wiersz z nazwą, ramka suwaka (+6); w ramce pasek (+4)
       -- szerokość paska: okno minus wypełnienia okna, karty i ramki, odstęp z prawej i pasek przewijania
       local bar_w = PANEL_WIDTH - 2 * s.SpaceXL - s.SpaceM - SCROLLBAR - 2 * SCROLLBAR_PAD - 2 * s.SpaceL - 2 * SLIDER_PAD
-      out.sliders[sl.key] = rect(s.SpaceXL + s.SpaceL + SLIDER_PAD, top + y + line_h + 6 + 4, bar_w, SLIDER_HEIGHT)
+      local bar_y = y + line_h + 10
+      if bar_y < visible and bar_y + SLIDER_HEIGHT > 0 then
+        local r = rect(s.SpaceXL + s.SpaceL + SLIDER_PAD, top + bar_y, bar_w, SLIDER_HEIGHT)
+        r.top = oy + (top + math.max(0, bar_y)) * scale
+        r.bottom = oy + (top + math.min(visible, bar_y + SLIDER_HEIGHT)) * scale
+        out.sliders[sl.key] = r
+      end
     end
     if item == m.preset_row then
       local x = s.SpaceXL
@@ -670,15 +674,6 @@ local function handle_press()
       DCT.log("klik: poza kontrolkami panelu (kursor %s, %s)", tostring(mx), tostring(my))
       return
     end
-    for _, sl in ipairs(p.sliders) do -- bez położenia nie ma też przeciągania: tylko wybór segmentu
-      local n = sl:hovered_index()
-      if n then
-        p.pressed = os.clock()
-        set_index(sl, n)
-        DCT.log("klik (najechanie): suwak %s -> x%s", sl.key, num(working[sl.key]))
-        return
-      end
-    end
     for _, c in ipairs(p.menu.controls) do
       if c.fn and alive(c.box) and hovered(c.box) then return run_button(p, c, "najechanie") end
     end
@@ -740,7 +735,7 @@ end
 local function watch()
   if not in_menu_world() then
     ticks, offered = 0, false
-    if panel then close_panel() end
+    if cached_panel then discard_panel() end
     return
   end
   local exists, visible = dialog_state()
@@ -765,9 +760,9 @@ function M.start(d)
   DCT.on("map_loaded", function(world)
     local name = "?"
     pcall(function() name = world:GetFullName() end)
-    if not name:find("L_MainMenu", 1, true) then close_panel() end
+    if not name:find("L_MainMenu", 1, true) then discard_panel() end
   end)
-  DCT.on("game_ready", close_panel)
+  DCT.on("game_ready", discard_panel)
   -- Zdarzenia myszy na widgecie utworzonym z Luy nie odpalają się w tej grze (sprawdzone
   -- w grze 1.0.2), więc lewy przycisk idzie z podpięcia klawisza.
   local ok, e = pcall(DCT.key, "LEFT_MOUSE_BUTTON", on_key_press)

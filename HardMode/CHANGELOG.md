@@ -1,5 +1,11 @@
 # Difficulty & Earnings changelog
 
+## 0.3.15
+
+- Adjust operating costs independently for supported cooling equipment and fuel-powered generators and reactors.
+- Edit difficulty settings with sliders and apply the changes together. The game reloads mod settings when Earnings changes require it.
+- Label the projected total payout separately from per-minute revenue in the update planner. Earnings code patches depend on the game build.
+
 ## Difficulty & Earnings 0.3.14
 
 - Fix startup when XP gain uses a fractional multiplier.

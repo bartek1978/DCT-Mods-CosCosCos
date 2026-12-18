@@ -31,6 +31,9 @@ local deps -- rule() i lang(), patrz M.start
 local known = {} -- adres definicji -> nazwa puli; false = bez limitu; tabela = część { category }
 local cache = { counts = nil, size = nil, dirty = true, at = -math.huge }
 local catalog = { indexed = false, by_def = {}, ladders = {} } -- definicja części -> { category, size, rank }
+local build_classes
+local BUILD_CATALOG = "/Game/DCT/Data/DA_DCT_BuildCatalog.DA_DCT_BuildCatalog"
+local KSL = "/Script/Engine.Default__KismetSystemLibrary"
 local shape -- { answer, request }: pozycje parametrów hooka CanPlace
 local hooked = {} -- [ścieżka funkcji] = true
 local calls, refusals, errors, results_logged, shape_missing = 0, 0, 0, 0, 0
@@ -82,6 +85,45 @@ local function address_of(obj)
   return nil
 end
 
+local function actor_class(ksl, def)
+  local ok, path = pcall(function()
+    return ksl:Conv_SoftClassReferenceToString(def.ActorClass):ToString()
+  end)
+  if ok and path ~= "" and path ~= "None" then return path end
+end
+
+local function class_groups(ksl, rule)
+  local catalog = DCT.object(BUILD_CATALOG)
+  if not catalog then return nil end
+  local found = {}
+  local ok = pcall(function()
+    local entries = catalog.Entries
+    for i = 1, #entries do
+      local def = entries[i]
+      local _, group = rule:pool_of(name_of(def))
+      local path = group and actor_class(ksl, def)
+      if path then
+        local previous = found[path]
+        if previous == nil then found[path] = group
+        elseif previous ~= group then found[path] = false end
+      end
+    end
+  end)
+  if ok and next(found) then return found end
+end
+
+local function build_pool(def, name)
+  local rule = deps.rule()
+  local pool, explicit = rule:pool_of(name)
+  if explicit or type(name) ~= "string" or name:sub(1, #limits.PREFIX) ~= limits.PREFIX then return pool end
+  local ksl = DCT.object(KSL)
+  if not ksl then return pool end
+  build_classes = build_classes or class_groups(ksl, rule)
+  local path = build_classes and actor_class(ksl, def)
+  local inherited = path and build_classes[path]
+  return rule:pool_of(name, inherited)
+end
+
 -- Klasyfikacja definicji (z zapasem po adresie): nazwa puli obiektów budowy z limitem,
 -- false = bez limitu, tabela = część z limitem { category }.
 local function classify(def)
@@ -91,7 +133,7 @@ local function classify(def)
   if k == nil then
     local name = name_of(def)
     k = false
-    local pool = name and deps.rule():pool_of(name) or nil
+    local pool = build_pool(def, name)
     if pool then
       k = pool
     elseif name then
@@ -101,6 +143,11 @@ local function classify(def)
     known[addr] = k
   end
   return k
+end
+
+function M.pool(def)
+  local pool = classify(def)
+  if type(pool) == "string" then return pool end
 end
 
 -- Rejestr budowli: tablica Placed w BaquBuildManager. Nil bez wczytanej gry.
@@ -180,6 +227,12 @@ function M.used(pool, force)
     return 0
   end
   return ((cache.counts or {}).pools or {})[pool] or 0
+end
+
+-- Migawka wszystkich pul z jednego odczytu rejestru dla panelu menu.
+function M.pool_counts()
+  if not authority or disabled or not ensure_counts() then return nil end
+  if cache.counts and cache.size ~= nil then return cache.counts.pools end
 end
 
 -- Przelicza rejestr i zwraca opis do logu.
@@ -378,10 +431,10 @@ function M.on_can_place(check, req)
   local level, top = M.levels()
   if not level then return false end
   local rule = deps.rule()
-  local pool = rule:pool_of(name)
+  local pool = M.pool(def)
   local reason
   if pool then
-    local allowed, info = rule:decide(name, level, M.used(pool), false, top)
+    local allowed, info = rule:decide_pool(pool, level, M.used(pool), top)
     if allowed then return false end
     local okn, shown = pcall(function() return def.DisplayName end)
     local label = limits.TEXT[deps.lang()].groups[pool] or (okn and text_of(shown) or nil)
@@ -484,6 +537,7 @@ function M.start(d) deps = d end
 -- Nowa gra albo zapis: zapasy, klasyfikacja definicji i katalog od zera.
 function M.begin()
   known, last_reason, warned = {}, {}, {}
+  build_classes = nil
   cache.counts, cache.size, cache.dirty = nil, nil, true
   catalog = { indexed = false, by_def = {}, ladders = {} }
   calls, refusals, errors, results_logged, shape_missing = 0, 0, 0, 0, 0

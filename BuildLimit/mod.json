@@ -1,7 +1,7 @@
 {
   "id": "BuildLimit",
   "name": "Level-Based Build Limits",
-  "version": "0.2.1",
+  "version": "0.2.11",
   "author": "CosCosCos",
   "description": "Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels.",
   "descriptions": {

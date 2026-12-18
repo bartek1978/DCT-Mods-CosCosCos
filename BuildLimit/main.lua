@@ -1,6 +1,7 @@
 local limits = require("limits")
 local game = require("game")
 local tweaks = require("tweaks")
+local menu = require("limit_menu")
 
 local rule, lang_code, last_level
 -- Przesunięcie poziomów odblokowania: które części są już zarejestrowane od ostatniego
@@ -51,6 +52,7 @@ end
 
 apply_limits("start")
 game.start({ rule = function() return rule end, lang = lang })
+menu.start(game, function() return rule end, lang)
 
 DCT.on("game_ready", function()
   game.hook() -- raz, na wątku gry

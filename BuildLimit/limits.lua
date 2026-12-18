@@ -366,17 +366,35 @@ function Rule:limit(pool, level, max_level)
   return math.max(0, start + per * (lvl - 1))
 end
 
+-- Pierwszy przyszly poziom z limitem wyzszym od obecnego.
+function Rule:next_increase(pool, level, max_level)
+  local group = self:group_of(pool)
+  if group.unlimited then return nil end
+  local current = self:level_in_range(level, max_level)
+  local cap = self:limit(pool, current, max_level)
+  local last = group.levels and #group.levels or current + 1
+  if max_level then last = math.min(last, self:level_in_range(max_level, max_level)) end
+  for candidate = current + 1, last do
+    local next_cap = self:limit(pool, candidate, max_level)
+    if next_cap > cap then return candidate, next_cap end
+  end
+end
+
 -- Nazwa puli limitu dla definicji: grupa albo sama definicja. Nil = bez limitu.
-function Rule:pool_of(def_name)
+function Rule:pool_of(def_name, inherited_pool)
   if type(def_name) ~= "string" or def_name:sub(1, #M.PREFIX) ~= M.PREFIX then return nil end
   local short = def_name:sub(#M.PREFIX + 1)
   for _, g in ipairs(self.groups) do
     for _, p in ipairs(g.patterns) do
       if short:match(p) then
-        if g.unlimited then return nil end
-        return g.name
+        if g.unlimited then return nil, g.name end
+        return g.name, g.name
       end
     end
+  end
+  if inherited_pool then
+    if not self:group_of(inherited_pool).unlimited then return inherited_pool end
+    return nil
   end
   if self.default_unlimited or short == "" then return nil end
   return short
@@ -394,15 +412,17 @@ end
 -- Czy można postawić definicję. Zwraca true albo false i dane do tekstu odmowy.
 function Rule:decide(def_name, level, used, moving, max_level)
   if moving then return true end
-  local pool = self:pool_of(def_name)
+  return self:decide_pool(self:pool_of(def_name), level, used, max_level)
+end
+
+function Rule:decide_pool(pool, level, used, max_level)
   if not pool then return true end
   local limit = self:limit(pool, level, max_level)
   if used < limit then return true end
-  local up = self:limit(pool, (level or 1) + 1, max_level)
+  local next_level, next_limit = self:next_increase(pool, level, max_level)
   return false, {
     pool = pool, used = used, limit = limit, level = level,
-    next = up > limit and math.floor((level or 1) + 0.5) + 1 or nil,
-    next_limit = up > limit and up or nil,
+    next = next_level, next_limit = next_limit,
   }
 end
 
