@@ -1,7 +1,7 @@
 {
   "id": "DistributorGroups",
   "name": "Rack Cable Groups",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": "CosCosCos",
   "description": "Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage.",
   "descriptions": {

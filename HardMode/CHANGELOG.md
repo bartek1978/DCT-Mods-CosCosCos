@@ -1,6 +1,6 @@
 # Difficulty & Earnings changelog
 
-## 0.3.11-project-manager
+## 0.3.12
 
 - Apply one of four difficulty presets before starting or loading a game. Adjust XP gain and level thresholds independently.
 - Scale product payouts and displayed revenue with Earnings. The same setting affects AI platform prices, mining and cloud rental.

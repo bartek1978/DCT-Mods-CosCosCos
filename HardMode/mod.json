@@ -1,7 +1,7 @@
 {
   "id": "HardMode",
   "name": "Difficulty & Earnings",
-  "version": "0.3.11-project-manager",
+  "version": "0.3.12",
   "author": "CosCosCos",
   "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Press F6 to see projected product rates and changes per minute.",
   "min_modkit": "0.8.3",
