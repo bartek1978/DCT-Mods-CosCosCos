@@ -44,6 +44,30 @@ function M.prepare(factor, language)
   sites[#sites - 3].replace = language == "pl" and "53 00 7A 00 61 00 63 00 6F 00 77 00 61 00 6E 00 79 00 20 00 70 00 72 00 7A 00 79 00 63 00 68 00 F3 00 64 00 20 00 42 01 05 01 63 00 7A 00 6E 00 69 00 65 00 00 00 00 00" or "45 00 73 00 74 00 69 00 6D 00 61 00 74 00 65 00 64 00 20 00 74 00 6F 00 74 00 61 00 6C 00 20 00 72 00 65 00 76 00 65 00 6E 00 75 00 65 00 00 00 00 00 00 00 00 00 00 00"
   local entries = { constants, helpers }
   for _, patch in ipairs(sites) do entries[#entries + 1] = patch end
+  -- During the wizard's normal forecast rebuild, append two game-native
+  -- rows after Average. Use the draft Expected, live product or zero at launch, adjusted
+  -- flop chance and game rate helper. No polling, RNG calls or save writes.
+  local function block(offset, bytes)
+    local size = (#bytes+1)//3
+    local expected = ("CC "):rep(size):sub(1,-2)
+    entries[#entries+1] = {
+      name = "Draft forecast data "..offset, offset = offset,
+      find = constants.find:sub(1,48*3)..("?? "):rep(offset-48)..expected,
+      expect = expected, replace = bytes
+    }
+  end
+  block(312, "48 81 EC 88 00 00 00 E8 64 E8 18 04 C7 44 24 6C 00 00 00 00 41 80 BF B0 13 00 00 00 74 1E 41 80 BF B0 13 00 00 02 0F 85 BC 01 00 00 48 8B 85 D8 00 00 00 48 85 C0 0F 84 AC 01 00 00 48 8B 8D D0")
+  block(376, "00 00 00 48 85 C9 0F 84 9C 01 00 00 4C 8D 85 30 02 00 00 F2 49 0F 2A 48 18 E8 B2 BD E0 03 0F 57 D2 41 80 BF B0 13 00 00 00 75 0A C7 44 24 6C 80 00 00 00 EB 35 48 8B 85 D8 00 00 00 F3 0F 10 50")
+  block(440, "30 F3 0F 58 50 34 0F 57 DB F3 0F 10 8D 7C 02 00 00 F3 0F 5F CB F3 41 0F 5D CF F3 0F 59 8D 84 01 00 00 F3 0F 59 CA F3 0F 5C C1 F3 0F 58 D0 F3 0F 10 25 4A FE FF FF F3 0F 59 C4 F3 0F 59 D4 F3 0F")
+  block(504, "11 54 24 60 F3 0F 11 44 24 64 C7 44 24 68 00 00 00 00 44 8B 44 24 68 F3 42 0F 10 4C 84 60 48 8D 4C 24 30 E8 F8 C7 42 04 8B 44 24 68 C1 E0 06 03 44 24 6C 4C 8D 0D 06 01 00 00 49 01 C1 4D 89 C8")
+  block(568, "48 8D 15 C1 CD DB 07 48 8D 4C 24 40 E8 3F E9 36 00 48 8D 94 24 D8 00 00 00 8B 42 08 3B 42 0C 75 0E 4C 8D 42 0C B9 C0 08 00 00 E8 F1 C9 2B 00 48 98 FF 84 24 E0 00 00 00 48 69 C8 C0 00 00 00 48")
+  block(632, "03 8C 24 D8 00 00 00 48 8D 44 24 30 48 89 44 24 20 49 8D 84 24 D8 00 00 00 48 89 44 24 28 4C 8D 4C 24 40 4C 8B 85 C8 02 00 00 48 8D 15 8F 00 00 00 8B 44 24 68 C1 E0 06 03 44 24 6C 48 01 C2 48")
+  block(696, "89 4C 24 70 48 8D 4C 24 50 E8 82 24 48 00 48 8B 10 48 8B 4C 24 70 4C 8B 85 C8 02 00 00 4C 8D 4C 24 40 E8 B9 6A EF 03 48 8B 4C 24 40 48 85 C9 74 0B 48 8B 01 48 8D 54 24 78 FF 50 10 48 8B 4C 24")
+  block(760, "30 48 85 C9 74 0B 48 8B 01 48 8D 54 24 78 FF 50 10 C7 44 24 6C 00 00 00 00 FF 44 24 68 83 7C 24 68 02 0F 82 EA FE FF FF 48 81 C4 88 00 00 00 C3")
+  block(824, language == "pl" and "50 00 6F 00 20 00 61 00 6B 00 74 00 75 00 61 00 6C 00 69 00 7A 00 61 00 63 00 6A 00 69 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" or "41 00 66 00 74 00 65 00 72 00 20 00 75 00 70 00 64 00 61 00 74 00 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00")
+  block(888, language == "pl" and "50 00 72 00 7A 00 79 00 72 00 6F 00 73 00 74 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" or "43 00 68 00 61 00 6E 00 67 00 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00")
+  block(952, language == "pl" and "50 00 6F 00 20 00 70 00 72 00 65 00 6D 00 69 00 65 00 72 00 7A 00 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" or "41 00 66 00 74 00 65 00 72 00 20 00 6C 00 61 00 75 00 6E 00 63 00 68 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00")
+  entries[#entries+1] = { name = "Show draft rate and change after Average", find = "95 C0 02 00 00 48 8D 0C 40 48 C1 E1 06 48 03 4C 24 48 E8 0D 79 F2 FF F3 0F 10 8D 80 02 00 00 48 8D 8D A0 00 00 00 E8 09", offset = 18, expect = "E8 0D 79 F2 FF", replace = "E8 9D 90 D9 FB" }
   local file, err = io.open(path, "wb")
   if not file then error(err, 0) end
   local ok, write_error = file:write(DCT.json.encode({ patches = entries }))

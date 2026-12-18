@@ -4,7 +4,7 @@ Three independent, unofficial host-side mods. Install any combination. Each requ
 
 | Mod | Source version | Features |
 | --- | --- | --- |
-| [Difficulty & Earnings](HardMode/) | 0.3.12 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Press F6 to see projected product rates and changes per minute. |
+| [Difficulty & Earnings](HardMode/) | 0.3.13 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
 | [Level-Based Build Limits](BuildLimit/) | 0.2.1 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
 | [Rack Cable Groups](DistributorGroups/) | 0.1.3 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
 
@@ -20,9 +20,9 @@ Keep the original folder names HardMode, BuildLimit and DistributorGroups when u
 
 ### Difficulty & Earnings
 
-Choose a preset before starting or loading a game. A multiplier of 1 keeps the original value. Earnings at 0.25 pays one quarter of the base rate. Press F6 to toggle the forecast for running and queued product updates. Estimated total revenue covers the payout period. The forecast shows the expected rate and change per minute. Random outcomes can change the final rate.
+Choose a preset before starting or loading a game. A multiplier of 1 keeps the original value. Earnings at 0.25 pays one quarter of the base rate. In a new product plan, After launch and Change use zero as the starting rate. For an update, After update and Change use the existing product rate. Both appear below Average before confirmation. The one-time launch payment is excluded from recurring revenue. Estimated total revenue covers the payout period. The forecast shows the expected rate and change per minute. Random outcomes can change the final rate.
 
-The Earnings patches depend on the game build. Check the ModKit log for patch errors after game updates. The forecast has been tested offline only.
+The Earnings patches depend on the game build. Check the ModKit log for patch errors after game updates. Allow code patches for the inline forecast. Its calculations have been tested offline only.
 
 ### Level-Based Build Limits
 

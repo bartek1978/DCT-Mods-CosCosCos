@@ -1,9 +1,9 @@
 {
   "id": "HardMode",
   "name": "Difficulty & Earnings",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "author": "CosCosCos",
-  "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Press F6 to see projected product rates and changes per minute.",
+  "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product.",
   "min_modkit": "0.8.3",
   "multiplayer": "host_only",
   "settings": [
@@ -198,6 +198,6 @@
     }
   ],
   "descriptions": {
-    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, XP, progi awansu, awarie, naprawy i koszty. F6 pokazuje przewidywane stawki produktów po aktualizacji i zmianę na minutę."
+    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, XP, progi awansu, awarie, naprawy i koszty. Przed premierą lub aktualizacją produktu sprawdź przewidywaną stawkę i przyrost na minutę."
   }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Difficulty & Earnings 0.3.13
+
+- Show After launch or After update alongside Change in the forecast while editing a product plan. Both rates include Earnings once.
+- Use the game’s recurring rate calculation with expected revenue, launch payout, decay and expected losses from flops. Actual outcomes vary.
+- Remove the separate forecast overlay, keyboard shortcut and polling timer. Earnings remains controlled by the multiplier.
+
 ## Difficulty & Earnings 0.3.12, Level-Based Build Limits 0.2.1 and Rack Cable Groups 0.1.3
 
 The display names have changed. Existing folder names, mod IDs and configuration paths stay the same. All three mods require DCT ModKit 0.8.3 or later and default to English with Polish available in settings.

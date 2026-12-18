@@ -223,8 +223,3 @@ local ok, e = pcall(function()
   })
 end)
 if not ok then DCT.warn("panel w menu głównym wyłączony: %s", tostring(e)) end
-
-local forecast_ok, forecast_error = pcall(function()
-  require("forecast").start(read_config, language)
-end)
-if not forecast_ok then DCT.warn("Update forecast: %s", tostring(forecast_error)) end

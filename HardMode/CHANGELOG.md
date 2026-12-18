@@ -1,5 +1,11 @@
 # Difficulty & Earnings changelog
 
+## Difficulty & Earnings 0.3.13
+
+- Show After launch or After update alongside Change in the forecast while editing a product plan. Both rates include Earnings once.
+- Use the game’s recurring rate calculation with expected revenue, launch payout, decay and expected losses from flops. Actual outcomes vary.
+- Remove the separate forecast overlay, keyboard shortcut and polling timer. Earnings remains controlled by the multiplier.
+
 ## 0.3.12
 
 - Apply one of four difficulty presets before starting or loading a game. Adjust XP gain and level thresholds independently.
