@@ -1,6 +1,6 @@
 # DataCenter Tycoon mods by CosCosCos
 
-Four independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.4 or later (Upgrade All needs 0.8.4).
+Four independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.4 or later.
 
 | Mod | Source version | Features |
 | --- | --- | --- |
