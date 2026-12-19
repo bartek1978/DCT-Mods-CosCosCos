@@ -28,7 +28,7 @@
 
 The display names have changed. Existing folder names, mod IDs and configuration paths stay the same. All three mods require DCT ModKit 0.8.3 or later and default to English with Polish available in settings.
 
-### Difficulty & Earnings (HardMode 0.3.12)
+### Difficulty & Earnings 0.3.12 (source folder: HardMode)
 
 - Apply one of four difficulty presets before starting or loading a game. Adjust XP gain and level thresholds independently.
 - Scale product payouts and displayed revenue with Earnings. The same setting affects AI platform prices, mining and cloud rental.
