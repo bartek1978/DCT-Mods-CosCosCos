@@ -1,5 +1,8 @@
 # Changelog
 
+## modUpgradeAll 0.1.0
+- First public release. Upgrade All console tab: rack list with problem chips, game-style per-rack equipment menu (mount/buy/sell/downgrade parts, power, mode, group, rack upgrades, power delta on hover) and a bulk upgrade panel.
+
 ## Difficulty & Earnings 0.3.15
 
 - Adjust operating costs independently for supported cooling equipment and fuel-powered generators and reactors.
