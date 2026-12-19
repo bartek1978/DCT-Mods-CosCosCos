@@ -1,5 +1,17 @@
 # Changelog
 
+## Difficulty & Earnings 0.3.17
+- Menu and settings text fixes (Polish and English), English "Defaults" button label, description consistency.
+
+## Level-Based Build Limits 0.2.13
+- Polish and English text fixes in launcher labels and descriptions.
+
+## Rack Cable Groups 0.1.4
+- Polish text fixes (translated cable-length message, consistent "kable", neutral refill wording).
+
+## Upgrade All 0.1.1
+- Polish and English text fixes across the console tab (grammar, consistent "szafa" wording, GPU plural).
+
 ## modUpgradeAll 0.1.0
 - First public release. Upgrade All console tab: rack list with problem chips, game-style per-rack equipment menu (mount/buy/sell/downgrade parts, power, mode, group, rack upgrades, power delta on hover) and a bulk upgrade panel.
 

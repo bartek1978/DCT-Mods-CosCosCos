@@ -1,7 +1,7 @@
 {
   "id": "BuildLimit",
   "name": "Level-Based Build Limits",
-  "version": "0.2.11",
+  "version": "0.2.13",
   "author": "CosCosCos",
   "description": "Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels.",
   "descriptions": {
@@ -24,7 +24,7 @@
       },
       "help": {
         "en": "How many server racks you can have at company level 1, all tiers together. Used only when the group racks in limits.json has no list of levels.",
-        "pl": "Ile szaf serwerowych można mieć na poziomie firmy 1, wszystkie tierze razem. Działa tylko, gdy grupa racks w limits.json nie ma listy levels."
+        "pl": "Ile szaf serwerowych można mieć na poziomie firmy 1, łącznie wszystkie szczeble. Działa tylko, gdy grupa racks w limits.json nie ma listy levels."
       }
     },
     {
@@ -151,7 +151,7 @@
         "pl": "Chłodzenie na poziomie 1"
       },
       "help": {
-        "en": "How many cooling sources you can have together at level 1: air conditioning unit, chiller, cooling tower, CDU, cryo plant, immersion tank. One basic rack draws 75 m3/h.",
+        "en": "How many cooling sources you can have together at level 1: air conditioning unit, chiller, cooling tower, CDU, cryo plant, immersion tank. One basic rack draws 75 m³/h.",
         "pl": "Ile źródeł chłodzenia można mieć razem na poziomie 1: centrala klimatyzacyjna, chiller, wieża chłodnicza, CDU, kriochłodnia, zbiornik immersyjny. Podstawowa szafa pobiera 75 m³/h."
       }
     },
@@ -216,7 +216,7 @@
       },
       "help": {
         "en": "How many pieces of one material fit in one order at level 1. In the game it is 24.",
-        "pl": "Ile sztuk jednego materiału mieści jedno zamówienie na poziomie 1. W grze jest 24."
+        "pl": "Ile sztuk jednego materiału mieści jedno zamówienie na poziomie 1. W grze to 24."
       }
     },
     {
@@ -228,7 +228,7 @@
       "step": 1,
       "label": {
         "en": "More items per order per level",
-        "pl": "Więcej w zamówieniu za poziom"
+        "pl": "Więcej przedmiotów w zamówieniu za poziom"
       },
       "help": {
         "en": "The order size grows by this number with every company level above 1.",
@@ -248,7 +248,7 @@
       },
       "help": {
         "en": "Up to how many pieces of one material bots keep in stock at level 1, owned pieces included. In the game it is 24.",
-        "pl": "Do ilu sztuk jednego materiału boty utrzymują zapas na poziomie 1, licząc posiadane. W grze jest 24."
+        "pl": "Do ilu sztuk jednego materiału boty utrzymują zapas na poziomie 1, licząc posiadane. W grze to 24."
       }
     },
     {
@@ -276,7 +276,7 @@
       "step": 1,
       "label": {
         "en": "Unlock levels moved up by",
-        "pl": "Poziomy odblokowania wyżej o"
+        "pl": "Progi odblokowania późniejsze o"
       },
       "help": {
         "en": "Materials and buildables that the game unlocks from level 2 on unlock this many levels later. 0: like the game.",
@@ -333,6 +333,32 @@
           "label": "Polski"
         }
       ]
+    },
+    {
+      "key": "block_remote_mount",
+      "type": "bool",
+      "default": true,
+      "label": {
+        "en": "Block remote part mounting",
+        "pl": "Blokuj zdalny montaż części"
+      },
+      "help": {
+        "en": "Parts can only be installed while the character stands near the rack (within the distance below). Also blocks rack menus opened remotely.",
+        "pl": "Części można montować tylko, gdy postać stoi blisko szafy (w granicach odległości poniżej). Blokuje też menu szaf otwierane zdalnie."
+      }
+    },
+    {
+      "key": "remote_mount_distance",
+      "type": "number",
+      "default": 600,
+      "label": {
+        "en": "Rack proximity distance (cm)",
+        "pl": "Odległość od szafy (cm)"
+      },
+      "help": {
+        "en": "Maximum distance between the character and the rack for installing parts.",
+        "pl": "Maksymalna odległość między postacią a szafą przy montażu części."
+      }
     }
   ]
 }

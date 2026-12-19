@@ -12,15 +12,19 @@
 -- Kliknięcia biorę z pozycji w zdarzeniu myszy (naciśnięcie, ruch, puszczenie) i położenia
 -- kontrolki w geometrii widgetu. Stan „najechania” (IsHovered) bywa w chwili naciśnięcia
 -- jeszcze nieaktualny, więc jest tylko drugą drogą, gdy pozycji nie da się odczytać.
-
+--
+-- Układ panelu: nagłówek, pasek presetów (podpis, stan „własne ustawienia”, cztery segmenty),
+-- przewijana lista sekcji i stopka. Sekcja to nagłówek z numerem i jeden panel z wierszami
+-- „etykieta | suwak | wartość”, pod każdym opis. Wymiary wiersza są w GEO: te same liczby
+-- budują widgety i liczą położenia do kliknięć (layout), więc suwak dostaje kliknięcie tam,
+-- gdzie jest widoczny.
 local M = {}
-
 local EN = {
   title = "Difficulty & Earnings",
   preset_heading = "Difficulty preset",
   presets = { "Easy", "Default", "Hard", "Very Hard" },
   subtitle = "1 = the game's own value. Applies to the next game you start or load.",
-  sections = { "Breakdowns and repairs", "Costs", "Deliveries and financing", "Experience (XP)", "Income" },
+  sections = { "Breakdowns and repairs", "Costs", "Contracts and reputation", "Loans", "Deliveries and financing", "Experience (XP)", "Income" },
   labels = {
     earnings = "Earnings",
     xp_gain = "XP gain",
@@ -32,6 +36,35 @@ local EN = {
     refund = "Refund when selling",
     delivery_time = "Delivery time",
     late_interest = "Late-payment interest",
+    cooling_cost = "Cooling cost",
+    power_cost = "Power cost",
+    overload_mult = "Overload breakdowns",
+    idle_mult = "Idle-device breakdowns",
+    sudden_share = "Sudden failures (no warning)",
+    warning_time = "Warning time before failure",
+    open_incidents = "Max simultaneous incidents",
+    startup_time = "Device startup time",
+    grace_time = "New-device grace period",
+    quiet_time = "Max quiet stretch",
+    breakdowns_enabled = "Breakdown system",
+    load_scaled = "Load-scaled incidents",
+    drive_failures = "Drive failures",
+    rack_outages = "Rack power outages",
+    rack_air_filters = "Rack air filters",
+    penalty_rate = "SLA penalty rate",
+    cancel_fee = "Contract cancel fee",
+    completion_bonus = "Completion bonus",
+    rep_gain = "Reputation gain",
+    rep_loss = "Reputation loss",
+    competitor_speed = "Competitor take rate",
+    offer_frequency = "Offer frequency",
+    offer_expiry = "Offer expiry",
+    pick_cheapest_racks = "Cheapest rack pick",
+    loan_limits = "Credit line limits",
+    loan_fee = "Loan fee",
+    loan_window = "Loan repayment window",
+    early_rebate = "Early repayment rebate",
+    revenue_share = "Revenue garnishment cap",
   },
   info = {
     earnings = "Market products, AI platform, mining and cloud rental: %s%% of base earnings",
@@ -44,20 +77,53 @@ local EN = {
     refund = "Money: dismantling refunds %s%% of the game's refund",
     delivery_time = "Time: truck delivery %s s, express %s s (game: %s s and %s s)",
     late_interest = "Money: interest on a late payment %s%% of the game's rate",
+    cooling_cost = "Money: cooling equipment costs %s%% of the game's cost",
+    power_cost = "Money: generator and reactor fuel costs %s%% of the game's cost",
+    overload_mult = "Incident rate above full load: x%s (game: x%s)",
+    idle_mult = "Incident rate for idle devices: x%s (game: x%s)",
+    sudden_share = "Share of failures with no warning: %s (game: %s)",
+    warning_time = "Time: warning before failure %s s (game: %s s)",
+    open_incidents = "Max simultaneous incidents: %s (game: %s)",
+    startup_time = "Time: device startup and rack boot %s s (game: %s s)",
+    grace_time = "Time: grace for new devices %s s (game: %s s)",
+    quiet_time = "Time: longest stretch without incidents %s s (game: %s s)",
+    breakdowns_enabled = "Turns the whole breakdown system on or off.",
+    load_scaled = "Incident rate scales with how loaded the devices are.",
+    drive_failures = "Enables or disables drive failures.",
+    rack_outages = "Enables or disables rack power outages.",
+    rack_air_filters = "Enables or disables clogged rack air filters.",
+    penalty_rate = "SLA penalty per point: %s of revenue (game: %s). The pause penalty is scaled by the same slider from its own base.",
+    cancel_fee = "Cancel fee: %s of contract value (game: %s)",
+    completion_bonus = "Completion bonus: %s of contract value (game: %s). The five-nines bonus is scaled by the same slider from its own base.",
+    rep_gain = "Reputation gain per contract: %s (game: %s)",
+    rep_loss = "Reputation loss per SLA miss: %s (game: %s). Cancel and terminate losses are scaled by the same slider from their own bases.",
+    competitor_speed = "Competitor take: %s of tokens per minute (game: %s)",
+    offer_frequency = "Time: a cloud offer every %s min or more (game: %s min)",
+    offer_expiry = "Time: offers expire after %s min (game: %s min)",
+    pick_cheapest_racks = "Cloud customers pick the cheapest suitable racks.",
+    loan_limits = "Money: top credit line $%s (game: $%s)",
+    loan_fee = "Loan fee: %s of the amount (game: %s)",
+    loan_window = "Time: shortest repayment plan %s min (game: %s min)",
+    early_rebate = "Early repayment rebate: %s (game: %s)",
+    revenue_share = "Max revenue garnished for repayment: %s (game: %s)",
   },
+  toggle_value_on = "ON",
+  toggle_value_off = "OFF",
   value = "x%s",
   default = "default x%s",
   decimal = ".",
   apply = "Apply",
   close = "Close",
+  custom = "Custom settings",
+  defaults = "Defaults",
 }
 
 local PL = {
   title = "Trudność i zarobki",
   preset_heading = "Poziom trudności",
   presets = { "Łatwy", "Domyślny", "Trudny", "Bardzo trudny" },
-  subtitle = "1 = wartość z gry. Obowiązuje nowej albo wczytanej gry.",
-  sections = { "Awarie i naprawy", "Koszty", "Dostawy i finansowanie", "Doświadczenie (EXP)", "Przychody" },
+  subtitle = "1 = wartość z gry. Obowiązuje dla nowej albo wczytanej gry.",
+  sections = { "Awarie i naprawy", "Koszty", "Kontrakty i reputacja", "Kredyty", "Dostawy i finansowanie", "Doświadczenie (EXP)", "Przychody" },
   labels = {
     earnings = "Zarobki",
     xp_gain = "Zdobywane EXP",
@@ -69,6 +135,35 @@ local PL = {
     refund = "Zwrot przy sprzedaży",
     delivery_time = "Czas dostawy",
     late_interest = "Odsetki za spóźnienie",
+    cooling_cost = "Koszt chłodzenia",
+    power_cost = "Koszt energii",
+    overload_mult = "Awarie przy przeciążeniu",
+    idle_mult = "Awarie bezczynnych",
+    sudden_share = "Awarie bez ostrzeżenia",
+    warning_time = "Czas ostrzeżenia",
+    open_incidents = "Limit jednoczesnych awarii",
+    startup_time = "Czas rozruchu",
+    grace_time = "Karencja nowych urządzeń",
+    quiet_time = "Maks. cisza między awariami",
+    breakdowns_enabled = "System awarii",
+    load_scaled = "Awarie zależne od obciążenia",
+    drive_failures = "Awarie dysków",
+    rack_outages = "Awarie zasilania szaf",
+    rack_air_filters = "Filtry powietrza",
+    penalty_rate = "Kary za SLA",
+    cancel_fee = "Opłata za anulowanie",
+    completion_bonus = "Bonus za ukończenie",
+    rep_gain = "Zysk reputacji",
+    rep_loss = "Utrata reputacji",
+    competitor_speed = "Tempo konkurencji",
+    offer_frequency = "Częstotliwość ofert",
+    offer_expiry = "Ważność ofert",
+    pick_cheapest_racks = "Wybór najtańszych szaf",
+    loan_limits = "Limity kredytów",
+    loan_fee = "Opłata za kredyt",
+    loan_window = "Okno spłaty",
+    early_rebate = "Rabat za wcześniejszą spłatę",
+    revenue_share = "Limit poboru z przychodu",
   },
   -- Co zmienia współczynnik: czas albo pieniądze, z wartością po zmianie i wartością z gry.
   info = {
@@ -82,19 +177,56 @@ local PL = {
     refund = "Pieniądze: zwrot przy rozbieraniu %s%% zwrotu z gry",
     delivery_time = "Czas: dostawa ciężarówką %s s, ekspres %s s (w grze %s s i %s s)",
     late_interest = "Pieniądze: odsetki od spóźnionej raty %s%% stawki z gry",
+    cooling_cost = "Pieniądze: chłodzenie kosztuje %s%% kosztu z gry",
+    power_cost = "Pieniądze: paliwo generatorów i reaktorów kosztuje %s%% kosztu z gry",
+    overload_mult = "Częstotliwość awarii ponad pełne obciążenie: x%s (w grze x%s)",
+    idle_mult = "Częstotliwość awarii bezczynnych urządzeń: x%s (w grze x%s)",
+    sudden_share = "Udział awarii bez ostrzeżenia: %s (w grze %s)",
+    warning_time = "Czas: ostrzeżenie przed awarią %s s (w grze %s s)",
+    open_incidents = "Limit jednoczesnych awarii: %s (w grze %s)",
+    startup_time = "Czas: rozruch urządzeń i boot szafy %s s (w grze %s s)",
+    grace_time = "Czas: karencja nowych urządzeń %s s (w grze %s s)",
+    quiet_time = "Czas: najdłuższa przerwa między awariami %s s (w grze %s s)",
+    breakdowns_enabled = "Włącza lub wyłącza cały system awarii.",
+    load_scaled = "Częstotliwość awarii zależy od obciążenia urządzeń.",
+    drive_failures = "Włącza lub wyłącza awarie dysków.",
+    rack_outages = "Włącza lub wyłącza awarie zasilania szaf.",
+    rack_air_filters = "Włącza lub wyłącza zapchane filtry powietrza szaf.",
+    penalty_rate = "Kara za punkt SLA: %s przychodu (w grze %s). Kara za pauzę: ten sam suwak, z własnej wartości bazowej.",
+    cancel_fee = "Opłata za anulowanie: %s wartości kontraktu (w grze %s)",
+    completion_bonus = "Bonus za ukończenie: %s wartości kontraktu (w grze %s). Bonus za pięć dziewiątek: ten sam suwak, z własnej wartości bazowej.",
+    rep_gain = "Zysk reputacji za kontrakt: %s (w grze %s)",
+    rep_loss = "Utrata reputacji za SLA: %s (w grze %s). Za anulowanie i zerwanie: ten sam suwak, z własnych wartości bazowych.",
+    competitor_speed = "Konkurencja zabiera: %s tokenów na minutę (w grze %s)",
+    offer_frequency = "Czas: oferta chmury co %s min lub rzadziej (w grze %s min)",
+    offer_expiry = "Czas: oferty wygasają po %s min (w grze %s min)",
+    pick_cheapest_racks = "Klienci chmury wybierają najtańsze pasujące szafy.",
+    loan_limits = "Pieniądze: najwyższa linia kredytowa $%s (w grze $%s)",
+    loan_fee = "Opłata za kredyt: %s kwoty (w grze %s)",
+    loan_window = "Czas: najkrótszy plan spłaty %s min (w grze %s min)",
+    early_rebate = "Rabat za wcześniejszą spłatę: %s (w grze %s)",
+    revenue_share = "Maks. pobór z przychodu na ratę: %s (w grze %s)",
   },
+  toggle_value_on = "WŁ.",
+  toggle_value_off = "WYŁ.",
   value = "x%s",
   default = "domyślnie x%s",
   decimal = ",",
   apply = "Zastosuj",
   defaults = "Domyślne",
   close = "Zamknij",
+  custom = "Własne ustawienia",
 }
 local T = EN
 
 local ROWS = {
-  { "failure_rate", "repair_time" },
-  { "build_cost", "part_cost", "refund" },
+  { "failure_rate", "repair_time", "overload_mult", "idle_mult", "sudden_share",
+    "warning_time", "open_incidents", "startup_time", "grace_time", "quiet_time",
+    "breakdowns_enabled", "load_scaled", "drive_failures", "rack_outages", "rack_air_filters" },
+  { "build_cost", "part_cost", "refund", "cooling_cost", "power_cost" },
+  { "penalty_rate", "cancel_fee", "completion_bonus", "rep_gain", "rep_loss",
+    "competitor_speed", "offer_frequency", "offer_expiry", "pick_cheapest_racks" },
+  { "loan_limits", "loan_fee", "loan_window", "early_rebate", "revenue_share" },
   { "delivery_time", "late_interest" },
   { "xp_gain", "xp_required" },
   { "earnings" },
@@ -103,24 +235,53 @@ local PRESET_KEYS = {
   "failure_rate", "repair_time", "build_cost", "part_cost", "refund",
   "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings",
   "cooling_cost", "power_cost",
+  "overload_mult", "idle_mult", "sudden_share", "warning_time", "open_incidents",
+  "startup_time", "grace_time", "quiet_time",
+  "breakdowns_enabled", "load_scaled", "drive_failures", "rack_outages", "rack_air_filters",
+  "penalty_rate", "cancel_fee", "completion_bonus", "rep_gain", "rep_loss",
+  "competitor_speed", "offer_frequency", "offer_expiry", "pick_cheapest_racks",
+  "loan_limits", "loan_fee", "loan_window", "early_rebate", "revenue_share",
 }
+-- Wartości presetów po nazwach kluczy; brak wpisu = wartość domyślna (1 = jak w grze).
 local PRESETS = {
-  { values = { 0.5, 0.75, 0.75, 0.75, 1, 0.75, 0.5, 1.5, 0.75, 1.5, 0.85, 0.85 } },
+  { values = { failure_rate = 0.5, repair_time = 0.75, build_cost = 0.75, part_cost = 0.75,
+      refund = 1, delivery_time = 0.75, late_interest = 0.5, xp_gain = 1.5,
+      xp_required = 0.75, earnings = 1.5, cooling_cost = 0.85, power_cost = 0.85 } },
   {},
-  { values = { 3, 1.5, 2, 2, 0.75, 2, 2, 0.75, 1.5, 0.75, 1.10, 1.10 } },
-  { values = { 5, 2, 3, 3, 0.5, 3, 3, 0.5, 2, 0.5, 1.20, 1.20 } },
+  { values = { failure_rate = 3, repair_time = 1.5, build_cost = 2, part_cost = 2,
+      refund = 0.75, delivery_time = 2, late_interest = 2, xp_gain = 0.75,
+      xp_required = 1.5, earnings = 0.75, cooling_cost = 1.10, power_cost = 1.10 } },
+  { values = { failure_rate = 5, repair_time = 2, build_cost = 3, part_cost = 3,
+      refund = 0.5, delivery_time = 3, late_interest = 3, xp_gain = 0.5,
+      xp_required = 2, earnings = 0.5, cooling_cost = 1.20, power_cost = 1.20 } },
 }
-local STEP = 0.25 -- ten sam krok co w mod.json
+-- Krok per klucz: 1 dla przełączników (0/1), 0.25 dla suwaków — jak w mod.json.
+local STEPS = setmetatable({
+  breakdowns_enabled = 1, load_scaled = 1, drive_failures = 1,
+  rack_outages = 1, rack_air_filters = 1, pick_cheapest_racks = 1,
+}, { __index = function() return 0.25 end })
 local PANEL_WIDTH, PANEL_HEIGHT = 700, 1040 -- jednostki interfejsu gry; okno gry ma ich ok. 1117 w pionie
-local SLIDER_HEIGHT = 22 -- wysokość paska suwaka
 local COLLAPSED, HIDDEN = 1, 2 -- ESlateVisibility; 3 i 4 są nadal widoczne
 local DIALOG = "DCTSaveGamesWidget" -- okno „Rozpocznij grę” gry
 local LAYOUT = "/Script/UMG.Default__WidgetLayoutLibrary" -- pozycja kursora, skala i rozmiar viewportu
+local UI_STYLE = "/Game/DCT/UI/DA_DCT_UIStyle.DA_DCT_UIStyle" -- kolor pustego toru (ComputeIdle)
 local SCROLLBAR = 10 -- jednostki: grubość paska przewijania listy, ustawiana przez mod, żeby szerokość
 local SCROLLBAR_PAD = 0 -- suwaka dała się policzyć (pole rozmiaru nie ogranicza szerokości w poziomie)
 local HOLD_GAP = 0.25 -- s: tyle czasu bez kolejnego wołania znaczy, że przycisk puszczono
 local FIRST_REPEAT = 1.2 -- s: tyle od naciśnięcia czekam na pierwsze powtórzenie
 local DRAG_BAND = 40 -- w pionie: tak daleko od suwaka można zejść w trakcie przeciągania
+-- Geometria panelu w jednostkach interfejsu: jeden źródło dla budulca i dla layout().
+local GEO = {
+  slider_w = 280, slider_h = 24, -- pole suwaka (obszar trafienia); tor jest w nim wyśrodkowany
+  track_h = 6, thumb = 20, -- tor i suwak: rozmiary SliderTrack i SliderThumb ze stylu gry
+  tick_w = 2, tick_h = 12, -- kreska ×1, czyli wartość z gry, na torze
+  value_w = 52, gap = 12, -- kolumna wartości i odstępy w wierszu: etykieta | suwak | wartość
+  row_pad = 10, info_gap = 4, -- wypełnienie wiersza w pionie i odstęp nad opisem
+  info_size = 14, -- rozmiar opisu pod suwakiem
+  group_pad = 16, -- wypełnienie panelu sekcji w poziomie
+  head_top = 20, head_bottom = 8, -- odstępy nad nagłówkiem sekcji i pod nim
+  bar_pad = 16, seg_gap = 8, seg_gap_x = 4, -- pasek presetów: od nagłówka okna, pod podpisem, między segmentami
+}
 
 -- Wartości z gry do opisów: klasa ustawień, właściwość, i czy współczynnik dzieli czas (awarie).
 local LIVE = {
@@ -128,11 +289,36 @@ local LIVE = {
   repair_time = { "DCTBreakdownSettings", "RackRestartHoldSeconds", false },
   delivery_time = { "DCTSupplySettings", "FreightDeliverySeconds", false },
   delivery_time_express = { "DCTSupplySettings", "FreightExpressDeliverySeconds", false },
+  -- Nowe w 0.3.16: każdy nowy suwak ma opis z wartością aktualną z gry.
+  overload_mult = { "DCTBreakdownSettings", "OverloadIncidentMultiplier", false },
+  idle_mult = { "DCTBreakdownSettings", "IdleIncidentMultiplier", false },
+  sudden_share = { "DCTBreakdownSettings", "SuddenFailureShare", false },
+  warning_time = { "DCTBreakdownSettings", "MinWarningSeconds", false },
+  open_incidents = { "DCTBreakdownSettings", "MaxOpenIncidents", false }, -- liczba, nie procent
+  startup_time = { "DCTBreakdownSettings", "StartupSeconds", false },
+  grace_time = { "DCTBreakdownSettings", "DeviceGraceSeconds", false },
+  quiet_time = { "DCTBreakdownSettings", "MaxQuietSeconds", false },
+  penalty_rate = { "DCTCloudSettings", "PenaltySharePerPoint", false },
+  cancel_fee = { "DCTCloudSettings", "CancelFeeShare", false },
+  completion_bonus = { "DCTCloudSettings", "CompletionBonusShare", false },
+  rep_gain = { "DCTCloudSettings", "RepGain", false },
+  rep_loss = { "DCTCloudSettings", "RepLoss", false },
+  competitor_speed = { "DCTCloudSettings", "CompetitorTakePerMinute", false },
+  offer_frequency = { "DCTCloudSettings", "OfferEveryMinMinutes", false },
+  offer_expiry = { "DCTCloudSettings", "OfferExpiryMinMinutes", false },
+  loan_limits = { "DCTLoanSettings", "CreditLines[12]", false }, -- najwyższa linia, liczba
+  loan_fee = { "DCTLoanSettings", "Plans[1].FeeShare", false },
+  loan_window = { "DCTLoanSettings", "Plans[1].Minutes", false },
+  early_rebate = { "DCTLoanSettings", "EarlyRepayRebate", false },
+  revenue_share = { "DCTLoanSettings", "MaxRevenueShare", false },
 }
-
+-- Suwaki kosztów bez klasy ustawień (OperatingCosts działa na assetach runtime): jawna
+-- gałąź procentowa w info_text, nie ogólna ścieżka "%% wartości z gry".
+local PERCENT_KEYS = { cooling_cost = true, power_cost = true }
 -- main.lua: DEFAULTS, LIMITS, read_config, save_config, next_reason
 local deps
 local panel, working, offered -- offered: panel pokazany dla bieżącego otwarcia okna gry
+local saved -- config.json z chwili otwarcia: wartość różna od niego to zmiana niezastosowana
 local cached_panel
 local seen_hidden = false
 local made = 0 -- licznik nazw widgetów
@@ -193,6 +379,9 @@ local function game_value(spec, applied)
   return spec[3] and now * applied or now / applied
 end
 
+-- Klucze liczbowe (IntProperty z SET absolutnym): efekt = floor(podstawa x x + 0.5).
+local COUNT_KEYS = { open_incidents = true, loan_limits = true, loan_window = true }
+
 local function info_text(key, f, base)
   local text
   if key == "failure_rate" or key == "repair_time" then
@@ -203,6 +392,16 @@ local function info_text(key, f, base)
   elseif key == "delivery_time" then
     local b, b2 = base.delivery_time, base.delivery_time_express
     text = T.info[key]:format(q(b and b * f), q(b2 and b2 * f), q(b), q(b2))
+  elseif STEPS[key] == 1 then
+    text = T.info[key] -- przełącznik: opis bez wartości liczbowych
+  elseif PERCENT_KEYS[key] then
+    text = T.info[key]:format(num(f * 100)) -- koszty: procent kosztu z gry
+  elseif COUNT_KEYS[key] then
+    local b = base[key]
+    text = T.info[key]:format(q(b and math.floor(b * f + 0.5)), q(b))
+  elseif LIVE[key] then
+    local b = base[key]
+    text = T.info[key]:format(q(b and b * f), q(b))
   else
     text = T.info[key]:format(num(f * 100))
   end
@@ -273,14 +472,15 @@ local function hold_over(p, now)
   if now - h.last < HOLD_GAP then return false end
   return not (h.repeats == 0 and now - h.since < FIRST_REPEAT)
 end
-
 -- Widgety --------------------------------------------------------------------------------
 
 -- Nazwa musi różnić się od wzorca ModKitu („<id moda>_<klasa><licznik>”), bo przy tej samej
 -- nazwie w tym samym właścicielu silnik zwraca już istniejący widget zamiast tworzyć nowy.
 local function new(class, tree)
   made = made + 1
-  local o = StaticConstructObject(StaticFindObject("/Script/UMG." .. class), tree, FName("HardModePanel_" .. class .. "_" .. made))
+  local cls = StaticFindObject("/Script/UMG." .. class)
+  if not alive(cls) then error("nie mogę utworzyć " .. class, 0) end -- pusty wskaźnik klasy do konstruktora wywaliłby grę
+  local o = StaticConstructObject(cls, tree, FName("HardModePanel_" .. class .. "_" .. made))
   if not alive(o) then error("nie mogę utworzyć " .. class, 0) end
   return o
 end
@@ -288,7 +488,8 @@ end
 local function pad(l, t, r, b) return { Left = l, Top = t or l, Right = r or l, Bottom = b or t or l } end
 
 -- Wyrównania w UMG: 0 = wypełnij, 1 = do lewej/góry, 2 = środek, 3 = do prawej/dołu.
-local FILL, MIDDLE = 0, 2
+local FILL, MIDDLE, TO_LEFT = 0, 2, 1
+local JUSTIFY_RIGHT = 2 -- ETextJustify::Right
 -- ESlateSizeRule: 0 = rozmiar z zawartości, 1 = wypełnia wolne miejsce.
 local BY_CONTENT, STRETCH = 0, 1
 
@@ -305,126 +506,285 @@ local function hovered(box)
   return ok and h == true
 end
 
-local function set_index(sl, n)
-  working[sl.key] = deps.LIMITS[sl.key][1] + math.max(0, math.min(sl.steps, n)) * STEP
+-- Pozycja suwaka (0..steps) dla wartości; set_index ustawia wartość tej pozycji.
+local function position(key, value)
+  return math.floor((value - deps.LIMITS[key][1]) / STEPS[key] + 0.5)
 end
-local function index_of(sl) return math.floor((working[sl.key] - deps.LIMITS[sl.key][1]) / STEP + 0.5) end
+local function set_index(sl, n)
+  working[sl.key] = deps.LIMITS[sl.key][1] + math.max(0, math.min(sl.steps, n)) * STEPS[sl.key]
+end
+local function index_of(sl) return position(sl.key, working[sl.key]) end
 
--- Pasek pokazuje wartość. Pozycja kursora wybiera krok z zakresu ustawienia.
-local SLIDER_PAD = 3
-local function make_slider(tree, key)
-  local ui = DCT.ui
-  local s = ui.style()
+-- Czy ustawienia odpowiadają presetowi. Porównuję pozycje suwaków, bo preset może podać wartość
+-- spoza siatki kroków (np. 1,10 przy kroku 0,25), a wtedy suwak stoi na najbliższej pozycji.
+local function preset_matches(index)
+  local preset = PRESETS[index]
+  for _, key in ipairs(PRESET_KEYS) do
+    local v = preset.values and preset.values[key] or deps.DEFAULTS[key]
+    if position(key, working[key]) ~= position(key, v) then return false end
+  end
+  return true
+end
+
+-- Kolory ---------------------------------------------------------------------------------
+
+local function rgba(r, g, b, a) return { R = r, G = g, B = b, A = a or 1 } end
+local function ink(c) return { SpecifiedColor = c, ColorUseRule = 0 } end
+-- Kolor ze stylu gry z własną przezroczystością: włosowe linie i ramki.
+local function veil(c, alpha) return rgba(c.R, c.G, c.B, alpha) end
+local function recolor(widget, color) pcall(function() widget:SetColorAndOpacity(ink(color)) end) end
+
+-- Odcień pustego toru: ComputeIdle ze stylu gry (bezczynny segment na paskach gry).
+local idle
+local function track_color()
+  if idle then return idle end
+  local ok, c = pcall(function() return DCT.object(UI_STYLE).ComputeIdle end)
+  idle = ok and type(c) == "table" and type(c.R) == "number" and rgba(c.R, c.G, c.B, c.A)
+    or rgba(0.117, 0.162, 0.279)
+  return idle
+end
+
+-- Wielkie litery także dla polskich znaków: upper() Lua zna tylko ASCII („TRUDNOśCI”).
+local UPPER = { ["ą"] = "Ą", ["ć"] = "Ć", ["ę"] = "Ę", ["ł"] = "Ł", ["ń"] = "Ń", ["ó"] = "Ó", ["ś"] = "Ś", ["ź"] = "Ź", ["ż"] = "Ż" }
+local function caps(s)
+  local out = {}
+  for _, code in utf8.codes(s) do
+    local ch = utf8.char(code)
+    out[#out + 1] = UPPER[ch] or ch
+  end
+  return table.concat(out):upper()
+end
+
+-- Podpis: wersaliki z rozstrzeleniem. Rozstrzelenie jest w informacji o foncie i działa tylko,
+-- gdy ją ustawię, zanim widget trafi do widoku (w tej kompilacji gry nie ma SetLetterSpacing).
+local function caption(tree, value, color)
+  local t = DCT.ui.text(tree, caps(value), DCT.ui.style().CaptionSize, color, "SemiBold")
+  pcall(function() t.Font.LetterSpacing = 1 end)
+  return t
+end
+
+-- Pozioma linia grubości 1: bez promienia, bez obrysu.
+local function hairline(tree, color)
+  local line = new("SizeBox", tree)
+  line:SetHeightOverride(1)
+  line:SetContent(DCT.ui.box(tree, color, color, 0, 0, pad(0)))
+  return line
+end
+
+local slider_note = false -- jedno ostrzeżenie na sesję, gdy suwaka nie da się przesunąć
+
+-- Suwak wiersza: tor na całą szerokość, wypełnienie, kreska ×1 i suwak, jedno na drugim.
+local function make_slider(tree, key, bg)
+  local ui, s = DCT.ui, DCT.ui.style()
+  local W, H, T = GEO.slider_w, GEO.slider_h, GEO.thumb
   local lo, hi = deps.LIMITS[key][1], deps.LIMITS[key][2]
-  local fill = new("ProgressBar", tree)
-  fill:SetFillColorAndOpacity(s.AccentBright)
+  local round = GEO.track_h / 2
+  local mark_color = veil(s.TextSubtle, 1)
+
+  local track = ui.box(tree, track_color(), s.InputOutline, round, 1, pad(0))
+  local fill = ui.box(tree, s.AccentBright, s.AccentBright, round, 0, pad(0))
+  local mark = ui.box(tree, mark_color, mark_color, 1, 0, pad(0))
+  local thumb = ui.box(tree, s.Text, bg, T / 2, 2, pad(0)) -- obrys w tle panelu oddziela go od toru
+
+  -- Nakładka: każda warstwa to pole o znanej wysokości, w pionie na środku. Tor wypełnia szerokość;
+  -- wypełnienie, kreska i suwak są dosunięte do lewej, a kreska i suwak przesuwane wypełnieniem gniazda.
+  local overlay = new("Overlay", tree)
+  local function layer(widget, width, height, align, left)
+    local box = new("SizeBox", tree)
+    if width then box:SetWidthOverride(width) end
+    box:SetHeightOverride(height)
+    box:SetContent(widget)
+    local slot = overlay:AddChildToOverlay(box)
+    slot:SetHorizontalAlignment(align)
+    slot:SetVerticalAlignment(MIDDLE)
+    slot:SetPadding(pad(left or 0, 0, 0, 0))
+    return slot, box
+  end
+  layer(track, nil, GEO.track_h, FILL)
+  local _, fill_box = layer(fill, 0, GEO.track_h, TO_LEFT)
+  -- Kreska ×1, czyli wartość z gry; dla przełączników leży na końcu „WŁ.”.
+  local mark_left = math.max(0, math.min(W - GEO.tick_w, (1 - lo) / (hi - lo) * W - GEO.tick_w / 2))
+  layer(mark, GEO.tick_w, GEO.tick_h, TO_LEFT, mark_left)
+  local thumb_slot = layer(thumb, T, T, TO_LEFT)
 
   local frame = new("SizeBox", tree)
-  frame:SetHeightOverride(SLIDER_HEIGHT + 8)
-  local track = ui.box(tree, s.InputFill, s.InputOutline, s.SmallCornerRadius, 1, pad(SLIDER_PAD, 4))
-  track:SetContent(fill)
-  frame:SetContent(track)
+  frame:SetWidthOverride(W)
+  frame:SetHeightOverride(H)
+  frame:SetContent(overlay)
 
-  local sl = { key = key, steps = math.floor((hi - lo) / STEP + 0.5), frame = frame }
+  local sl = { key = key, steps = math.floor((hi - lo) / STEPS[key] + 0.5), frame = frame }
+  local shown -- lewa krawędź suwaka na ekranie: bez zmiany nie ruszam widgetów
   function sl:index_at(mx, my, dragging, r)
     if not r then return nil end
     local band = dragging and DRAG_BAND or 0
     local top = dragging and r.y or r.top
     local bottom = dragging and (r.y + r.h) or r.bottom
     if my < top - band or my > bottom + band or mx < r.x - 8 or mx > r.x + r.w + 8 then return nil end
-    return math.max(0, math.min(self.steps, math.floor((mx - r.x) / r.w * (self.steps + 1))))
+    -- Suwak dochodzi do obu końców toru, więc jego droga jest o jego szerokość krótsza od toru.
+    local travel = r.w * (W - T) / W
+    local x = mx - r.x - (r.w - travel) / 2
+    return math.max(0, math.min(self.steps, math.floor(x / travel * self.steps + 0.5)))
   end
 
+  -- Pasek pokazuje wartość. Pozycja kursora wybiera krok z zakresu ustawienia.
   function sl:update()
-    fill:SetPercent((index_of(self) + 1) / (self.steps + 1))
+    local i, n = index_of(self), self.steps
+    local x = i / n * (W - T) -- lewa krawędź suwaka
+    -- Przełącznik (STEPS=1): pusty albo pełny tor, bez 50 % przy wyłączonym. Suwak: wypełnienie
+    -- od początku toru do środka suwaka.
+    local w = STEPS[self.key] == 1 and i / n * W or (i == 0 and 0 or x + T / 2)
+    if shown == x then return end
+    shown = x
+    local ok, e = pcall(function()
+      fill_box:SetWidthOverride(w)
+      thumb_slot:SetPadding(pad(x, 0, 0, 0))
+    end)
+    if not ok and not slider_note then
+      slider_note = true
+      DCT.warn("suwak %s: nie mogę go przesunąć (%s)", tostring(self.key), tostring(e))
+    end
   end
   return sl
 end
 
--- Karta: nazwa z wartością, opis, suwak. items dostaje odstęp z kartą, bo kolejność dzieci listy
--- jest potrzebna do liczenia położeń.
-local function add_card(m, sliders, items, base, key)
+-- Wiersz ustawienia: „etykieta | suwak | wartość”, pod tym opis. group: panel sekcji, do którego wiersz trafia.
+local function add_setting(m, sliders, group, base, key, first)
   local ui, s, tree = DCT.ui, DCT.ui.style(), m.tree
-  local p = s.panels and s.panels[1] -- karta: ten sam styl co wiersze menu ModKitu
-    or { fill = { R = 0.0018, G = 0.0056, B = 0.0137, A = 0.96 }, outline = s.InputOutline, width = 1 }
-  local col = new("VerticalBox", tree)
-  local head = new("HorizontalBox", tree)
+  local col, head = new("VerticalBox", tree), new("HorizontalBox", tree)
+  local label = ui.text(tree, T.labels[key], s.BodySize, s.Text, "Regular")
+  pcall(function() label:SetAutoWrapText(true) end) -- długa etykieta łamie się zamiast wychodzić za wiersz
+  add_to_row(head, label, 0, true)
+  local sl = make_slider(tree, key, group.bg)
+  add_to_row(head, sl.frame, GEO.gap)
   local value = ui.text(tree, "", s.BodySize, s.Text, "SemiBold")
-  add_to_row(head, ui.text(tree, T.labels[key], s.BodySize, s.Text, "Regular"), 0, true)
-  add_to_row(head, value, s.SpaceM)
+  pcall(function() value:SetJustification(JUSTIFY_RIGHT) end)
+  local holder = new("SizeBox", tree) -- stała szerokość: wartości w kolumnie
+  holder:SetWidthOverride(GEO.value_w)
+  holder:SetContent(value)
+  add_to_row(head, holder, GEO.gap)
   col:AddChildToVerticalBox(head)
-  local sl = make_slider(tree, key)
-  local slot = col:AddChildToVerticalBox(sl.frame) -- suwak nad opisem: zmiana długości opisu nie przesuwa własnego paska
-  slot:SetPadding(pad(0, 6, 0, 0))
-  local info = ui.text(tree, "", s.SmallSize, s.TextSubtle, "Regular")
-  pcall(function() info:SetAutoWrapText(true) end) -- długi opis łamie się w karcie zamiast wychodzić za nią
-  slot = col:AddChildToVerticalBox(info)
-  slot:SetPadding(pad(0, 2))
-  local card = ui.box(tree, p.fill, p.outline, s.SmallCornerRadius, p.width, pad(s.SpaceL, 0))
-  card:SetContent(col)
-  local gap = new("Border", tree) -- odstęp między kartami i miejsce na pasek przewijania
-  gap:SetBrushColor({ R = 0, G = 0, B = 0, A = 0 })
-  gap:SetPadding(pad(0, 0, s.SpaceM, 8))
-  gap:SetContent(card)
-  m.list:AddChild(gap)
-  sliders[#sliders + 1] = sl
-  items[#items + 1] = gap
-  sl.gap, sl.line, sl.info = gap, head, info -- wysokości nad paskiem w tej karcie
+  local info = ui.text(tree, "", GEO.info_size, s.TextSubtle, "Regular")
+  pcall(function() info:SetAutoWrapText(true) end) -- długi opis łamie się w wierszu zamiast wychodzić za niego
+  local slot = col:AddChildToVerticalBox(info)
+  slot:SetPadding(pad(0, GEO.info_gap, 0, 0))
+  if not first then group.inner:AddChildToVerticalBox(hairline(tree, group.line)) end -- linia między wierszami
+  slot = group.inner:AddChildToVerticalBox(col)
+  slot:SetPadding(pad(0, GEO.row_pad))
 
-  local last_value, last_info, last_multiplier
+  sliders[#sliders + 1] = sl
+  m.rows[col] = sl -- wiersz kontenera: layout szuka po nim suwaka
+  sl.line, sl.col, sl.info, sl.label = head, col, info, label
+  local last_value, last_info, last_multiplier, last_dirty
   m.controls[#m.controls + 1] = { update = function()
     local multiplier = working[key]
-    if multiplier == last_multiplier then return end
-    last_multiplier = multiplier
-    local v, i = T.value:format(num(multiplier)), info_text(key, multiplier, base)
+    local dirty = multiplier ~= saved[key] -- zmiana niezastosowana
+    if multiplier == last_multiplier and dirty == last_dirty then return end
+    last_multiplier, last_dirty = multiplier, dirty
+    -- Przełącznik pokazuje WŁ./WYŁ. zamiast "x0"/"x1".
+    local v = STEPS[key] == 1
+      and (multiplier == 1 and T.toggle_value_on or T.toggle_value_off)
+      or T.value:format(num(multiplier))
+    local i = info_text(key, multiplier, base)
     if v ~= last_value then last_value = v; value:SetText(FText(v)) end
     if i ~= last_info then last_info = i; info:SetText(FText(i)) end
+    recolor(value, dirty and s.AccentBright or s.Text)
     sl:update()
   end }
 end
 
+-- Sekcja: nagłówek z numerem, nazwą i linią, pod nim jeden panel z wierszami ustawień.
+local function add_section(m, sliders, groups, base, number, keys)
+  local ui, s, tree = DCT.ui, DCT.ui.style(), m.tree
+  local head = new("HorizontalBox", tree)
+  add_to_row(head, ui.text(tree, ("%02d"):format(number), s.CaptionSize, s.TextSubtle, "SemiBold"), 0)
+  add_to_row(head, caption(tree, T.sections[number], s.Text), 8)
+  add_to_row(head, hairline(tree, veil(s.TextSubtle, 0.24)), 12, true)
+  local space = new("Border", tree) -- odstępy nad nagłówkiem i pod nim
+  space:SetBrushColor(veil(s.Text, 0))
+  space:SetPadding(pad(0, GEO.head_top, 0, GEO.head_bottom))
+  space:SetContent(head)
+  m.list:AddChild(space)
+  m.items[#m.items + 1] = space
+
+  local p = s.panels and s.panels[1] -- karta: ten sam styl co wiersze menu ModKitu
+    or { fill = { R = 0.0018, G = 0.0056, B = 0.0137, A = 0.96 }, outline = s.InputOutline, width = 1 }
+  local group = { inner = new("VerticalBox", tree), bg = p.fill, line = veil(s.TextSubtle, 0.16) }
+  local box = ui.box(tree, p.fill, veil(s.TextSubtle, 0.22), s.SmallCornerRadius, 1, pad(GEO.group_pad, 0))
+  box:SetContent(group.inner)
+  m.list:AddChild(box)
+  m.items[#m.items + 1] = box
+  m.groups[box] = group
+  for i, key in ipairs(keys) do add_setting(m, sliders, group, base, key, i == 1) end
+end
+
 local function build_menu(m)
-  local sliders, base, items = {}, {}, {}
+  local sliders, base, items, groups = {}, {}, {}, {}
   for name, spec in pairs(LIVE) do base[name] = game_value(spec, working[name:gsub("_express$", "")]) end
-  m.sliders, m.items = sliders, items
-  local ui, s = DCT.ui, DCT.ui.style()
-  -- Pasek przewijania zawsze ten sam: bez tego szerokość kart zależy od tego, czy lista się przewija.
+  -- Pola z SET absolutnym: baza z pomiaru sprzed tweaków (dzielenie live/f zniekształcałoby
+  -- ją o zaokrąglenie floor). Fallback na stary odczyt, gdy pomiaru brak.
+  for name, orig in pairs(deps.SET_ORIGINALS or {}) do
+    if type(orig) == "number" then base[name] = orig end
+  end
+  m.sliders, m.items, m.groups, m.rows = sliders, items, groups, {}
+  local ui, s, tree = DCT.ui, DCT.ui.style(), m.tree
+  -- Pasek przewijania zawsze ten sam: bez tego szerokość wierszy zależy od tego, czy lista się przewija.
   pcall(function()
     m.list:SetScrollbarThickness(SCROLLBAR)
     m.list:SetScrollbarPadding(SCROLLBAR_PAD)
     m.list:SetAlwaysShowScrollbar(true)
   end)
-  local title = ui.text(m.tree, T.preset_heading:upper(), s.CaptionSize, s.TextMuted, "SemiBold")
-  m.list:AddChild(title)
-  items[#items + 1] = title
-  local row = new("HorizontalBox", m.tree)
-  local controls = {}
-  m.preset_row, m.preset_controls = row, controls
-  m.list:AddChild(row)
-  items[#items + 1] = row
+
+  -- Pasek presetów nad listą, poza przewijaniem: podpis, stan „własne ustawienia” i segmenty.
+  local bar, row, controls = new("VerticalBox", tree), new("HorizontalBox", tree), {}
+  local state = caption(tree, "", s.AccentBright)
+  local caption_row = new("HorizontalBox", tree)
+  add_to_row(caption_row, caption(tree, T.preset_heading, s.TextSubtle), 0, true)
+  add_to_row(caption_row, state, 8)
+  bar:AddChildToVerticalBox(caption_row)
+  local slot = bar:AddChildToVerticalBox(row)
+  slot:SetPadding(pad(0, GEO.seg_gap))
+  slot = m.top:AddChildToVerticalBox(bar)
+  slot:SetPadding(pad(0, GEO.bar_pad))
+  m.preset_row, m.preset_controls, m.preset_caption = row, controls, caption_row
+  local secondary = s.buttons and s.buttons[1]
+  local hover = secondary and secondary.hover or rgba(0.006, 0.03, 0.09) -- jak przycisk „Secondary” ModKitu
   for index, preset in ipairs(PRESETS) do
-    local left = index == 1 and 0 or 8
+    local left = index == 1 and 0 or GEO.seg_gap_x
     local control = m:button_at(function(widget) add_to_row(row, widget, left) end,
       T.presets[index], "Secondary", function()
         for i, key in ipairs(PRESET_KEYS) do
-          working[key] = preset.values and preset.values[i] or deps.DEFAULTS[key]
+          working[key] = preset.values and preset.values[key] or deps.DEFAULTS[key]
         end
-      end)
-    control.preset = true
+      end, s.ControlHeightSmall)
+    control.preset, control.index = true, index
     controls[index] = control
+    -- Zaznaczony jest segment presetu zgodnego z ustawieniami; reszta jest przygaszona.
+    m.controls[#m.controls + 1] = { update = function()
+      local on = preset_matches(index)
+      if on == control.on then return end
+      control.on = on
+      control.fill, control.hover, control.state = on and s.Accent or s.InputFill, on and s.AccentBright or hover, nil
+      recolor(control.text, on and s.Text or s.TextSubtle)
+    end }
   end
-  for i, keys in ipairs(ROWS) do
-    -- Nagłówek sekcji jak m:section, tylko zapisany do items: jego wysokość liczy się w układzie.
-    local title = ui.text(m.tree, T.sections[i]:upper(), s.CaptionSize, s.TextMuted, "SemiBold")
-    m.list:AddChild(title)
-    items[#items + 1] = title
-    for _, key in ipairs(keys) do add_card(m, sliders, items, base, key) end
-  end
+  local custom_note
+  m.controls[#m.controls + 1] = { update = function()
+    local custom = true
+    for i = 1, #PRESETS do
+      if preset_matches(i) then custom = false; break end
+    end
+    if custom == custom_note then return end
+    custom_note = custom
+    local text = custom and caps(T.custom) or ""
+    pcall(function() state:SetText(FText(text)) end)
+  end }
+
+  for i, keys in ipairs(ROWS) do add_section(m, sliders, groups, base, i, keys) end
   m:button(T.apply, "Primary", apply_and_close)
   m:button(T.close, "Ghost", close_panel)
 end
-
 local layout -- zdefiniowane niżej: liczy położenia kontrolek przy naciśnięciu
+local scroll_note = false -- jedno wydanie asercji GetScrollOffset na sesję
 local function paint_loop(p)
   if panel ~= p then return true end
   if not alive(p.widget) then panel = nil; return true end
@@ -451,6 +811,8 @@ local function open_panel()
     return
   end
   working = deps.read_config()
+  saved = {}
+  for key, value in pairs(working) do saved[key] = value end
   local cached = cached_panel
   if cached and cached.language == T and alive(cached.widget) and alive(cached.owner)
     and cached.owner:GetFullName() == pc:GetFullName() then
@@ -487,7 +849,6 @@ local function open_panel()
   end)
   DCT.log("menu otwarte nad oknem „Rozpocznij grę”")
 end
-
 -- Położenia kontrolek --------------------------------------------------------------------
 -- Silnik nie udostępnia z Luy geometrii widgetów (struktura wychodzi pusta, a funkcji
 -- pomocniczych nie ma w tej wersji). Zna za to skalę interfejsu, rozmiar viewportu i pożądane
@@ -522,7 +883,7 @@ local function viewport_of(pc)
   if ok and scale and vw and vh and scale > 0 then return scale, vw, vh end
   return nil
 end
-
+local shape_note = false -- jedno wydanie opisu układu na sesję: rzeczywiste wymiary wiersza
 -- Położenia w pikselach viewportu, albo nil i powód:
 --   sliders[klucz] i buttons[kontrolka z m.controls] = { x, y, w, h }; skala, okno (x, y, w, h).
 layout = function(p)
@@ -536,23 +897,34 @@ layout = function(p)
   local out = { sliders = {}, buttons = {}, skala = scale,
     okno = { x = ox, y = oy, w = PANEL_WIDTH * scale, h = PANEL_HEIGHT * scale } }
 
-  -- Kolumna okna (tak buduje ją ModKit): nagłówek, ewentualny pasek „top”, lista, stopka. ModKit
+  -- Kolumna okna (tak buduje ją ModKit): nagłówek, pasek presetów, lista, stopka. ModKit
   -- dokładał już nowe dzieci, więc wysokości przed listą liczę po kolei, a stopkę biorę po nazwie.
-  local ok, before, footer_h = pcall(function()
+  local ok, before, footer_h, bar_h = pcall(function()
     local column, list_name, sum = m.list:GetParent(), m.list:GetFullName(), 0
     for i = 0, 31 do
       local child = column:GetChildAt(i)
       if not alive(child) then break end
-      if child:GetFullName() == list_name then return sum, height_of(m.footer) end
+      if child:GetFullName() == list_name then return sum, height_of(m.footer), height_of(m.top) end
       local h = height_of(child)
       if not h then return nil end
       sum = sum + h
     end
-    return nil, height_of(m.footer)
   end)
   if not ok or not (before and footer_h) or footer_h <= 0 then return nil, "brak wysokości nagłówka i stopki" end
 
-  -- Lista: treść pod nagłówkiem. Gdy jest wyższa od listy, jest przewinięta o „offset” do góry.
+  -- Segmenty presetów: pod nagłówkiem okna i odstępem paska, pod podpisem; od lewej krawędzi treści.
+  local caption_h = height_of(m.preset_caption)
+  if not bar_h or not caption_h then return nil, "brak wysokości paska presetów" end
+  local seg_y = s.SpaceXL + (before - bar_h) + GEO.bar_pad + caption_h + GEO.seg_gap
+  local x = s.SpaceXL
+  for _, control in ipairs(m.preset_controls) do
+    local width = width_of(control.box)
+    if not width or width <= 0 then return nil, "brak szerokości segmentu presetu" end
+    out.buttons[control] = rect(x, seg_y, width, s.ControlHeightSmall)
+    x = x + width + GEO.seg_gap_x
+  end
+
+  -- Lista: treść pod paskiem presetów. Gdy jest wyższa od listy, jest przewinięta o „offset” do góry.
   -- Bez odczytu przewinięcia jest ono nieznane, więc dłuższa lista wyklucza liczenie położeń.
   local top = s.SpaceXL + before + s.SpaceL
   local visible = PANEL_HEIGHT - 2 * s.SpaceXL - before - footer_h - 2 * s.SpaceL
@@ -566,44 +938,52 @@ layout = function(p)
   if not ok_off or type(offset) ~= "number" then
     offset = 0
     if content > visible + 1 then return nil, string.format("lista do przewijania (%.0f z %.0f)", content, visible) end
+  elseif content > visible + 1 and not scroll_note then
+    -- Asercja runtime z bramy wdrożeniowej: GetScrollOffset zwraca liczbę, więc
+    -- suwaki poniżej pierwszego ekranu zostają klikalne po przewinięciu.
+    scroll_note = true
+    DCT.log("GetScrollOffset działa (offset %.0f, lista %.0f z %.0f); suwaki pod przewinięciem są klikalne", offset, content, visible)
   end
-  local by_gap = {}
-  for _, sl in ipairs(p.sliders) do by_gap[sl.gap] = sl end
+
+  -- Suwak wiersza: od prawej krawędzi listy w lewo są wypełnienie panelu sekcji, kolumna wartości,
+  -- odstęp i pole suwaka (wiersz: etykieta | suwak | wartość).
+  local list_w = PANEL_WIDTH - 2 * s.SpaceXL - SCROLLBAR - 2 * SCROLLBAR_PAD
+  local slider_x = s.SpaceXL + list_w - GEO.group_pad - GEO.value_w - GEO.gap - GEO.slider_w
+  local function place(sl, y) -- y: górna krawędź wiersza w treści listy
+    local head_h, frame_h = height_of(sl.line), height_of(sl.frame)
+    if not head_h or not frame_h then return end
+    -- w wierszu: wypełnienie, potem wiersz z suwakiem wyśrodkowanym w pionie (etykieta może mieć dwie linie)
+    local bar_y = y + GEO.row_pad + math.max(0, (head_h - frame_h) / 2)
+    if bar_y < visible and bar_y + frame_h > 0 then
+      local r = rect(slider_x, top + bar_y, GEO.slider_w, frame_h)
+      r.top = oy + (top + math.max(0, bar_y)) * scale
+      r.bottom = oy + (top + math.min(visible, bar_y + frame_h)) * scale
+      out.sliders[sl.key] = r
+    end
+  end
   local y = -offset
   for i, item in ipairs(m.items) do
-    local sl = by_gap[item]
-    if sl then
-      local line_h = height_of(sl.line)
-      if not line_h or line_h <= 0 then return nil, "brak wysokości wiersza karty" end
-      -- w karcie: wiersz z nazwą, ramka suwaka (+6); w ramce pasek (+4)
-      -- szerokość paska: okno minus wypełnienia okna, karty i ramki, odstęp z prawej i pasek przewijania
-      local bar_w = PANEL_WIDTH - 2 * s.SpaceXL - s.SpaceM - SCROLLBAR - 2 * SCROLLBAR_PAD - 2 * s.SpaceL - 2 * SLIDER_PAD
-      local bar_y = y + line_h + 10
-      if bar_y < visible and bar_y + SLIDER_HEIGHT > 0 then
-        local r = rect(s.SpaceXL + s.SpaceL + SLIDER_PAD, top + bar_y, bar_w, SLIDER_HEIGHT)
-        r.top = oy + (top + math.max(0, bar_y)) * scale
-        r.bottom = oy + (top + math.min(visible, bar_y + SLIDER_HEIGHT)) * scale
-        out.sliders[sl.key] = r
-      end
-    end
-    if item == m.preset_row then
-      local x = s.SpaceXL
-      for _, control in ipairs(m.preset_controls) do
-        local width = width_of(control.box)
-        if not width or width <= 0 then return nil, "missing preset button width" end
-        local first = math.max(0, y)
-        local last = math.min(visible, y + heights[i])
-        if last > first then
-          out.buttons[control] = rect(x, top + first, width, last - first)
+    local group = m.groups[item]
+    if group then -- panel sekcji: wiersze i linie pod sobą, każdy o wysokości ze swojego wypełnienia
+      local yin, j = 0, 0
+      while j <= 200 do
+        local child = group.inner:GetChildAt(j)
+        if not alive(child) then break end
+        local h = height_of(child)
+        if not h then return nil, "brak wysokości wiersza sekcji" end
+        local sl = m.rows[child]
+        if sl then
+          place(sl, y + yin)
+          h = h + 2 * GEO.row_pad -- wypełnienie wiersza jest w gnieździe, poza pożądanym rozmiarem
         end
-        x = x + width + 8
+        yin, j = yin + h, j + 1
       end
     end
     y = y + heights[i]
   end
 
   -- Przyciski: „X” na końcu nagłówka, reszta w stopce wyrównanej do prawej, po 8 jednostek odstępu.
-  -- m.controls miesza przyciski z wpisami odświeżania kart, więc bierze tylko te z przyciskiem.
+  -- m.controls miesza przyciski z wpisami odświeżania, więc bierze tylko te z przyciskiem.
   local buttons = {}
   for _, c in ipairs(m.controls) do
     if c.fn and not c.preset and alive(c.box) then buttons[#buttons + 1] = c end
@@ -620,15 +1000,26 @@ layout = function(p)
     if not widths[i] or widths[i] <= 0 then return nil, "brak szerokości przycisku" end
     total = total + 8 + widths[i]
   end
-  local x = PANEL_WIDTH - s.SpaceXL - total
+  local fx = PANEL_WIDTH - s.SpaceXL - total
   for i = 2, #buttons do
-    x = x + 8
-    out.buttons[buttons[i]] = rect(x, PANEL_HEIGHT - s.SpaceXL - footer_h, widths[i], footer_h)
-    x = x + widths[i]
+    fx = fx + 8
+    out.buttons[buttons[i]] = rect(fx, PANEL_HEIGHT - s.SpaceXL - footer_h, widths[i], footer_h)
+    fx = fx + widths[i]
+  end
+  if not shape_note then -- rzeczywiste wymiary wiersza, do porównania z modelem układu (jednorazowo)
+    shape_note = true
+    local first = p.sliders[1]
+    pcall(function()
+      local f = function(x) return x and ("%.1f"):format(x) or "?" end
+      DCT.log("układ panelu: nad listą %s, lista %s z %s; wiersz „%s”: pole suwaka %s x %s, wiersz z suwakiem %s, "
+        .. "opis %s, cały wiersz %s; etykieta %s x %s",
+        f(before), f(content), f(visible), tostring(first.key), f(width_of(first.frame)), f(height_of(first.frame)),
+        f(height_of(first.line)), f(height_of(first.info)), f(height_of(first.col)),
+        f(width_of(first.label)), f(height_of(first.label)))
+    end)
   end
   return out
 end
-
 -- Kliknięcia ----------------------------------------------------------------------------
 
 local function run_button(p, c, how)

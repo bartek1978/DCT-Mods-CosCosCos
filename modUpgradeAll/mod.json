@@ -1,7 +1,7 @@
 {
   "id": "modUpgradeAll",
   "name": "Upgrade All",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "CosCosCos",
   "description": "An Upgrade All tab in the Agent Ops console (works on every console TV): a detailed list of racks and disk arrays, a per-rack equipment menu in the game's own visual style (mount, buy, sell or downgrade parts; power on/off; mode and group; rack upgrades), plus a bulk upgrade panel with prices and two buy windows. Shows each rack's power balance, missing power/air/network problems and part requirements (RAM, company level). Upgrades and purchases still use the game's own RPC and prices.",
   "descriptions": {

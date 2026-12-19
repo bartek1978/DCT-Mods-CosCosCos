@@ -30,6 +30,8 @@ end
 local function apply_limits(reason)
   local cfg = DCT.config({ lang = "en" })
   lang_code = cfg.lang == "pl" and "pl" or "en"
+  -- Zdalny montaż: domyślnie zablokowany, odległość czytana z configu (settings launchera).
+  game.set_remote(cfg.block_remote_mount ~= false, tonumber(cfg.remote_mount_distance) or 600)
   rule = limits.build(cfg, read_limits(), DCT.warn)
   game.begin() -- nowe reguły: klasyfikacja definicji i licznik od zera
   local level, top = game.levels()
@@ -53,6 +55,15 @@ end
 apply_limits("start")
 game.start({ rule = function() return rule end, lang = lang })
 menu.start(game, function() return rule end, lang)
+
+-- API dla innych modów: błąd wewnętrzny nigdy nie blokuje montażu.
+DCT.export({
+  can_mount_part = function(rack, part_def, snap)
+    local ok, r = pcall(game.can_mount_part, rack, part_def, snap)
+    if ok then return r end
+    return true
+  end,
+})
 
 DCT.on("game_ready", function()
   game.hook() -- raz, na wątku gry

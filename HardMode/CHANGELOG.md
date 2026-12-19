@@ -1,5 +1,33 @@
 # Difficulty & Earnings changelog
 
+## 0.3.17
+
+- Redesign the main-menu panel. Each setting is one row: label, slider and value on one line, the
+  description under it. A section is a single panel with hairline dividers instead of one box per
+  setting, so more settings fit on the first screen (11 instead of 9 by the layout model).
+- Sliders take the game's own sizes (track 6, thumb 20 from `DA_DCT_UIStyle`): a visible track in
+  the game's `ComputeIdle` shade and a tick at x1, the game's value. Dragging with the button held
+  and every text of a setting (unit, value after the change, game value, default) stay as before.
+- The preset bar sits above the scrolling list. The preset that matches the settings is
+  highlighted; otherwise the bar says "Custom settings". A value that differs from the saved
+  `config.json` is shown in the accent colour until Apply.
+- Polish captions keep their diacritics in upper case ("POZIOM TRUDNOŚCI"; before "TRUDNOśCI").
+- The row geometry lives in one table (`GEO`) shared by the builder and by the hit positions. The
+  offline layout test (`MyFirstMod\HardMode-menu-redesign-test`) compares the hit positions with
+  an independent layout model on the real ModKit UI builder: 80 checks in 6 configurations; a
+  geometry error of 3 units or more fails it.
+- NOT yet confirmed in game (the game was in use for other tests): the look itself,
+  `Font.LetterSpacing`, `SetJustification`, the Overlay-based slider and the `ComputeIdle` read.
+  Each is guarded; without it the panel is plainer and a warning goes to the log. See README.
+
+## 0.3.16
+
+- Add fine-tuning for breakdowns (overload, idle, sudden failures, warning time, incident cap, startup, grace periods, quiet stretch), five breakdown toggles, cloud contracts and reputation (penalties, cancel fee, completion bonus, reputation, competitor speed, offer frequency and expiry, cheapest-rack pick), loans (credit limits, fee, repayment window, early rebate, revenue garnishment cap) and separate cooling and power cost cards.
+- Integer settings (incident cap, repayment minutes, credit lines) are set to absolute values rounded from runtime-read originals, so no fractional minutes or incidents appear; float settings use multipliers.
+- Panel sections grow to seven; toggles show ON/OFF and fill 0 %/100 %. Every new slider shows the game's current value and the default.
+- Runtime gate (GetScrollOffset, DCT.get/set on settings, ArrayProperty indexing CreditLines/Plans) NOT yet confirmed in game — see README. Code degrades per key with a logged warning if a gate mechanism fails. PayMin/PayMax stay scaled by Earnings; LateInterestPerMinute stays in Deliveries and financing.
+- Fix menu displays after the independent review: integer-set keys (incident cap, repayment minutes, credit lines) read their "game" value from originals captured before any tweak, so rounding no longer distorts the base; the repayment window shows the same rounded minutes the tweak sets; SLA penalty, completion bonus and reputation-loss texts no longer present one number as the base of the pause, five-nines and cancel/terminate values — they state the per-point base and note the shared slider.
+
 ## 0.3.15
 
 - Adjust operating costs independently for supported cooling equipment and fuel-powered generators and reactors.

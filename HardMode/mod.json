@@ -1,7 +1,7 @@
 {
   "id": "HardMode",
   "name": "Difficulty & Earnings",
-  "version": "0.3.15",
+  "version": "0.3.17",
   "author": "CosCosCos",
   "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product.",
   "min_modkit": "0.8.3",
@@ -21,7 +21,7 @@
       },
       "help": {
         "en": "2: breakdowns twice as often. 0.5: half as often. 1: like the game. Changes the average time between incidents, the minimum gaps between failures and mainframe blade failures.",
-        "pl": "2: awarie dwa razy częściej. 0,5: dwa razy rzadziej. 1: jak w grze. Zmienia średni czas między incydentami, minimalne przerwy między awariami i awarie łopat mainframe'a."
+        "pl": "2: awarie dwa razy częściej. 0,5: dwa razy rzadziej. 1: jak w grze. Zmienia średni czas między incydentami, minimalne przerwy między awariami i awarie modułów serwera mainframe."
       }
     },
     {
@@ -178,6 +178,499 @@
       }
     },
     {
+      "key": "overload_mult",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Overload breakdowns",
+        "pl": "Awarie przy przeciążeniu"
+      },
+      "help": {
+        "en": "Multiplier for the incident rate of devices running above full load. 1: like the game.",
+        "pl": "Mnożnik częstości awarii urządzeń pracujących ponad pełne obciążenie. 1: jak w grze."
+      }
+    },
+    {
+      "key": "idle_mult",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Idle-device breakdowns",
+        "pl": "Awarie bezczynnych"
+      },
+      "help": {
+        "en": "Multiplier for the incident rate of idle devices (in the game they fail faster than loaded ones).",
+        "pl": "Mnożnik częstości awarii bezczynnych urządzeń (w grze psują się szybciej niż obciążone)."
+      }
+    },
+    {
+      "key": "sudden_share",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Sudden failures (no warning)",
+        "pl": "Awarie bez ostrzeżenia"
+      },
+      "help": {
+        "en": "Scales the share of failures that happen with no warning at all. 0: every failure warns first.",
+        "pl": "Skaluje udział awarii, które zdarzają się bez ostrzeżenia. 0: każda awaria najpierw ostrzega."
+      }
+    },
+    {
+      "key": "warning_time",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Warning time before failure",
+        "pl": "Czas ostrzeżenia"
+      },
+      "help": {
+        "en": "Scales how long a device warns before it fails. 2: twice as long to react.",
+        "pl": "Skaluje czas ostrzeżenia przed awarią. 2: dwa razy więcej czasu na reakcję."
+      }
+    },
+    {
+      "key": "open_incidents",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Max simultaneous incidents",
+        "pl": "Limit jednoczesnych awarii"
+      },
+      "help": {
+        "en": "Scales the cap on simultaneous open incidents (and its hard cap). Rounded to whole incidents.",
+        "pl": "Skaluje limit jednoczesnych otwartych awarii (i jego górny próg). Zaokrąglane do całych incydentów."
+      }
+    },
+    {
+      "key": "startup_time",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Device startup time",
+        "pl": "Czas rozruchu"
+      },
+      "help": {
+        "en": "Scales device startup and rack boot time after power events.",
+        "pl": "Skaluje czas rozruchu urządzeń i bootowania szaf po zaniku zasilania."
+      }
+    },
+    {
+      "key": "grace_time",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "New-device grace period",
+        "pl": "Karencja nowych urządzeń"
+      },
+      "help": {
+        "en": "Scales every grace period: new devices, drives, racks, filters, loops, first product.",
+        "pl": "Skaluje wszystkie karencje: nowe urządzenia, dyski, szafy, filtry, pętle, pierwszy produkt."
+      }
+    },
+    {
+      "key": "quiet_time",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Max quiet stretch",
+        "pl": "Maks. cisza między awariami"
+      },
+      "help": {
+        "en": "Scales the longest stretch the game can go without any incident.",
+        "pl": "Skaluje najdłuższy okres bez żadnej awarii wymuszany przez grę."
+      }
+    },
+    {
+      "key": "breakdowns_enabled",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "x",
+      "label": {
+        "en": "Breakdown system",
+        "pl": "System awarii"
+      },
+      "help": {
+        "en": "ON: breakdowns happen (game default). OFF: the whole breakdown system is disabled.",
+        "pl": "WŁ.: awarie się zdarzają (wartość z gry). WYŁ.: cały system awarii wyłączony."
+      }
+    },
+    {
+      "key": "load_scaled",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "x",
+      "label": {
+        "en": "Load-scaled incidents",
+        "pl": "Awarie zależne od obciążenia"
+      },
+      "help": {
+        "en": "ON: incident rate scales with device load (game default). OFF: it does not.",
+        "pl": "WŁ.: częstość awarii zależy od obciążenia (jak w grze). WYŁ.: nie zależy."
+      }
+    },
+    {
+      "key": "drive_failures",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "x",
+      "label": {
+        "en": "Drive failures",
+        "pl": "Awarie dysków"
+      },
+      "help": {
+        "en": "ON: drives can fail (game default). OFF: drive failures are disabled.",
+        "pl": "WŁ.: dyski mogą się zepsuć (jak w grze). WYŁ.: awarie dysków wyłączone."
+      }
+    },
+    {
+      "key": "rack_outages",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "x",
+      "label": {
+        "en": "Rack power outages",
+        "pl": "Awarie zasilania szaf"
+      },
+      "help": {
+        "en": "ON: racks can lose power (game default). OFF: rack outages are disabled.",
+        "pl": "WŁ.: szafy mogą stracić zasilanie (jak w grze). WYŁ.: awarie zasilania wyłączone."
+      }
+    },
+    {
+      "key": "rack_air_filters",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "x",
+      "label": {
+        "en": "Rack air filters",
+        "pl": "Filtry powietrza"
+      },
+      "help": {
+        "en": "ON: rack air filters can clog (game default). OFF: filter clogs are disabled.",
+        "pl": "WŁ.: filtry powietrza szaf mogą się zapchać (jak w grze). WYŁ.: zapychanie wyłączone."
+      }
+    },
+    {
+      "key": "cooling_cost",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Cooling cost",
+        "pl": "Koszt chłodzenia"
+      },
+      "help": {
+        "en": "Scales the running cost of supported cooling equipment. 1: like the game.",
+        "pl": "Skaluje koszt utrzymania obsługiwanego sprzętu chłodzącego. 1: jak w grze."
+      }
+    },
+    {
+      "key": "power_cost",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Power cost",
+        "pl": "Koszt energii"
+      },
+      "help": {
+        "en": "Scales the fuel cost of generators and reactors. 1: like the game.",
+        "pl": "Skaluje koszt paliwa generatorów i reaktorów. 1: jak w grze."
+      }
+    },
+    {
+      "key": "penalty_rate",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "SLA penalty rate",
+        "pl": "Kary za SLA"
+      },
+      "help": {
+        "en": "Scales SLA penalties per missed point and the pause penalty.",
+        "pl": "Skaluje kary za każdy utracony punkt SLA i karę za pauzę kontraktu."
+      }
+    },
+    {
+      "key": "cancel_fee",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Contract cancel fee",
+        "pl": "Opłata za anulowanie"
+      },
+      "help": {
+        "en": "Scales the fee when a cloud contract is cancelled.",
+        "pl": "Skaluje opłatę za anulowanie kontraktu chmurowego."
+      }
+    },
+    {
+      "key": "completion_bonus",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Completion bonus",
+        "pl": "Bonus za ukończenie"
+      },
+      "help": {
+        "en": "Scales the completion bonus, including the five-nines bonus.",
+        "pl": "Skaluje bonus za ukończenie kontraktu, w tym bonus za pięć dziewiątek."
+      }
+    },
+    {
+      "key": "rep_gain",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Reputation gain",
+        "pl": "Zysk reputacji"
+      },
+      "help": {
+        "en": "Scales reputation gained from completed contracts.",
+        "pl": "Skaluje reputację zdobywaną za ukończone kontrakty."
+      }
+    },
+    {
+      "key": "rep_loss",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Reputation loss",
+        "pl": "Utrata reputacji"
+      },
+      "help": {
+        "en": "Scales reputation lost to SLA misses, cancellations and terminations.",
+        "pl": "Skaluje utratę reputacji za przekroczenia SLA, anulowania i zerwania kontraktów."
+      }
+    },
+    {
+      "key": "competitor_speed",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Competitor take rate",
+        "pl": "Tempo konkurencji"
+      },
+      "help": {
+        "en": "Scales how fast competitors take tokens per minute from your cloud contracts.",
+        "pl": "Skaluje, jak szybko konkurencja zabiera tokeny na minutę z twoich kontraktów chmurowych."
+      }
+    },
+    {
+      "key": "offer_frequency",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Offer frequency",
+        "pl": "Częstotliwość ofert"
+      },
+      "help": {
+        "en": "Scales both the minimum and maximum minutes between cloud offers.",
+        "pl": "Skaluje minimalny i maksymalny odstęp minut między ofertami chmury."
+      }
+    },
+    {
+      "key": "offer_expiry",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Offer expiry",
+        "pl": "Ważność ofert"
+      },
+      "help": {
+        "en": "Scales both the minimum and maximum minutes a cloud offer stays valid.",
+        "pl": "Skaluje minimalny i maksymalny czas ważności oferty chmury w minutach."
+      }
+    },
+    {
+      "key": "pick_cheapest_racks",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "x",
+      "label": {
+        "en": "Cheapest rack pick",
+        "pl": "Wybór najtańszych szaf"
+      },
+      "help": {
+        "en": "ON: cloud customers pick the cheapest suitable racks (game default). OFF: they do not.",
+        "pl": "WŁ.: klienci chmury wybierają najtańsze pasujące szafy (jak w grze). WYŁ.: nie wybierają."
+      }
+    },
+    {
+      "key": "loan_limits",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Credit line limits",
+        "pl": "Limity kredytów"
+      },
+      "help": {
+        "en": "Scales every credit line. Rounded to whole dollars.",
+        "pl": "Skaluje wszystkie linie kredytowe. Zaokrąglane do pełnych dolarów."
+      }
+    },
+    {
+      "key": "loan_fee",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 5,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Loan fee",
+        "pl": "Opłata za kredyt"
+      },
+      "help": {
+        "en": "Scales the upfront fee share of every repayment plan.",
+        "pl": "Skaluje prowizję przy zaciąganiu pożyczki w każdym planie spłaty."
+      }
+    },
+    {
+      "key": "loan_window",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Loan repayment window",
+        "pl": "Okno spłaty"
+      },
+      "help": {
+        "en": "Scales the minutes of every repayment plan. Rounded to whole minutes.",
+        "pl": "Skaluje czas spłaty każdego planu w minutach. Zaokrąglane do pełnych minut."
+      }
+    },
+    {
+      "key": "early_rebate",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Early repayment rebate",
+        "pl": "Rabat za wcześniejszą spłatę"
+      },
+      "help": {
+        "en": "Scales the rebate for repaying a loan early. 0: no rebate.",
+        "pl": "Skaluje rabat za wcześniejszą spłatę kredytu. 0: brak rabatu."
+      }
+    },
+    {
+      "key": "revenue_share",
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.25,
+      "unit": "x",
+      "label": {
+        "en": "Revenue garnishment cap",
+        "pl": "Limit poboru z przychodu"
+      },
+      "help": {
+        "en": "Scales the maximum share of revenue taken per loan repayment. 0: repayments only from cash.",
+        "pl": "Skaluje maksymalny udział przychodu pobierany na ratę kredytu. 0: raty tylko z gotówki."
+      }
+    },
+    {
       "key": "lang",
       "type": "choice",
       "default": "en",
@@ -198,6 +691,6 @@
     }
   ],
   "descriptions": {
-    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, XP, progi awansu, awarie, naprawy i koszty. Przed premierą lub aktualizacją produktu sprawdź przewidywaną stawkę i przyrost na minutę."
+    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, EXP, progi awansu, awarie, naprawy i koszty. Przed premierą lub aktualizacją produktu sprawdź przewidywaną stawkę i przyrost na minutę."
   }
 }

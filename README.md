@@ -1,13 +1,13 @@
 # DataCenter Tycoon mods by CosCosCos
 
-Four independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.3 or later.
+Four independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.4 or later (Upgrade All needs 0.8.4).
 
 | Mod | Source version | Features |
 | --- | --- | --- |
-| [Difficulty & Earnings](HardMode/) | 0.3.15 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
-| [Level-Based Build Limits](BuildLimit/) | 0.2.11 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
-| [Upgrade All](modUpgradeAll/) | 0.1.0 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), a rack list with problem chips and a bulk upgrade panel with prices. |
-| [Rack Cable Groups](DistributorGroups/) | 0.1.3 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
+| [Difficulty & Earnings](HardMode/) | 0.3.17 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
+| [Level-Based Build Limits](BuildLimit/) | 0.2.13 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
+| [Upgrade All](modUpgradeAll/) | 0.1.1 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), a rack list with problem chips and a bulk upgrade panel with prices. |
+| [Rack Cable Groups](DistributorGroups/) | 0.1.4 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
 
 ## Installation
 

@@ -23,6 +23,36 @@ local DEFAULTS = {
   refund = 1, -- zwrot przy sprzedaży razy ta wartość
   delivery_time = 1.5, -- czas dostawy razy ta wartość
   late_interest = 1.5, -- odsetki za spóźnienie raty razy ta wartość
+  -- Awarie i naprawy (nowe w 0.3.16): wszystkie to mnożniki, 1 = wartość z gry.
+  overload_mult = 1, -- mnożnik awarii przy przeciążeniu
+  idle_mult = 1, -- mnożnik awarii bezczynnych urządzeń
+  sudden_share = 1, -- udział awarii bez ostrzeżenia
+  warning_time = 1, -- czas ostrzeżenia przed awarią
+  open_incidents = 1, -- limit jednoczesnych awarii (SET absolutny, IntProperty)
+  startup_time = 1, -- czas rozruchu urządzeń i bootowania szaf
+  grace_time = 1, -- karencja nowych urządzeń (wszystkie pola *Grace*)
+  quiet_time = 1, -- maksymalna cisza między awariami (pola MaxQuiet*)
+  breakdowns_enabled = 1, -- 1 = system awarii włączony, 0 = wyłączony
+  load_scaled = 1, -- 1 = awarie zależne od obciążenia, 0 = wyłączone
+  drive_failures = 1, -- 1 = awarie dysków, 0 = wyłączone
+  rack_outages = 1, -- 1 = awarie zasilania szaf, 0 = wyłączone
+  rack_air_filters = 1, -- 1 = filtry powietrza szaf, 0 = wyłączone
+  -- Kontrakty i reputacja (chmura): mnożniki udziałów/czasów z DCTCloudSettings.
+  penalty_rate = 1, -- kary za SLA i pauzę
+  cancel_fee = 1, -- opłata za anulowanie kontraktu
+  completion_bonus = 1, -- bonus za ukończenie (w tym FiveNines)
+  rep_gain = 1, -- zysk reputacji
+  rep_loss = 1, -- utrata reputacji (SLA/anulowanie/zakończenie)
+  competitor_speed = 1, -- tempo przejmowania TPS przez konkurencję
+  offer_frequency = 1, -- częstotliwość ofert (min/max minut)
+  offer_expiry = 1, -- ważność ofert (min/max minut)
+  pick_cheapest_racks = 1, -- 1 = klienci chmury wybierają najtańsze szafy, 0 = nie
+  -- Kredyty: loan_limits/loan_window przez SET absolutny (IntProperty), reszta mul.
+  loan_limits = 1, -- limity linii kredytowych CreditLines[1..12]
+  loan_fee = 1, -- opłata za kredyt Plans[i].FeeShare
+  loan_window = 1, -- okno spłaty Plans[i].Minutes
+  early_rebate = 1, -- rabat za wcześniejszą spłatę
+  revenue_share = 1, -- limit poboru z przychodu
 }
 
 -- Te same granice co w mod.json. Launcher pilnuje ich w swoim oknie,
@@ -40,6 +70,34 @@ local LIMITS = {
   refund = { 0, 1 },
   delivery_time = { 0.25, 5 },
   late_interest = { 0, 5 },
+  -- Nowe w 0.3.16; te same granice co w mod.json.
+  overload_mult = { 0.25, 5 },
+  idle_mult = { 0.25, 5 },
+  sudden_share = { 0, 1 },
+  warning_time = { 0.25, 3 },
+  open_incidents = { 0.25, 5 },
+  startup_time = { 0.25, 3 },
+  grace_time = { 0.25, 3 },
+  quiet_time = { 0.25, 3 },
+  breakdowns_enabled = { 0, 1 },
+  load_scaled = { 0, 1 },
+  drive_failures = { 0, 1 },
+  rack_outages = { 0, 1 },
+  rack_air_filters = { 0, 1 },
+  penalty_rate = { 0.25, 5 },
+  cancel_fee = { 0.25, 5 },
+  completion_bonus = { 0.25, 5 },
+  rep_gain = { 0.25, 5 },
+  rep_loss = { 0.25, 5 },
+  competitor_speed = { 0.25, 5 },
+  offer_frequency = { 0.25, 5 },
+  offer_expiry = { 0.25, 5 },
+  pick_cheapest_racks = { 0, 1 },
+  loan_limits = { 0.25, 5 },
+  loan_fee = { 0.25, 5 },
+  loan_window = { 0.25, 3 },
+  early_rebate = { 0, 1 },
+  revenue_share = { 0, 1 },
 }
 
 -- Nazwy właściwości pochodzą z modów FewerRepairs i QuickHands (DCT-Mods) oraz
@@ -61,6 +119,50 @@ local REPAIR_HOLDS = {
 }
 
 local CATALOG = "/Game/DCT/Data/DA_DCT_HardwareCatalog.DA_DCT_HardwareCatalog"
+
+-- Nowe mapowania 0.3.16. Wszystkie pola poniżej to FloatProperty w _dump/settings.json,
+-- więc mul jest bezpieczne (nie zostawia ułamków na IntProperty).
+local BREAKDOWN_SUB = {
+  overload_mult = { "OverloadIncidentMultiplier" },
+  idle_mult = { "IdleIncidentMultiplier" },
+  sudden_share = { "SuddenFailureShare" },
+  warning_time = { "MinWarningSeconds" },
+  startup_time = { "StartupSeconds", "RackBootSeconds" },
+  grace_time = {
+    "DeviceGraceSeconds", "DriveGraceSeconds", "FirstProductGraceSeconds",
+    "RackFilterGraceSeconds", "RackGraceSeconds", "RackLoopGraceSeconds",
+    "RepairRaceGraceSeconds", "SessionGraceSeconds",
+  },
+  quiet_time = { "MaxQuietSeconds", "MaxQuietSecondsFewRacks" },
+}
+
+-- Przełączniki: 1 = brak tweaka (wartość z gry), 0 = set false. Nigdy set true.
+local BREAKDOWN_BOOL = {
+  breakdowns_enabled = "bEnabled",
+  load_scaled = "bLoadScaledIncidents",
+  drive_failures = "bDriveFailures",
+  rack_outages = "bRackOutages",
+  rack_air_filters = "bRackAirFilters",
+}
+
+local CLOUD_BOOL = { pick_cheapest_racks = "bPickCheapestRacks" }
+
+local CLOUD_SUB = {
+  penalty_rate = { "PenaltySharePerPoint", "PausePenaltyShare" },
+  cancel_fee = { "CancelFeeShare" },
+  completion_bonus = { "CompletionBonusShare", "FiveNinesBonus" },
+  rep_gain = { "RepGain" },
+  rep_loss = { "RepLoss", "CancelRepLoss", "TerminateRepLoss" },
+  competitor_speed = { "CompetitorTakePerMinute" },
+  offer_frequency = { "OfferEveryMinMinutes", "OfferEveryMaxMinutes" },
+  offer_expiry = { "OfferExpiryMinMinutes", "OfferExpiryMaxMinutes" },
+}
+
+-- Liczba odczytana runtime z klasy ustawień (np. oryginał IntProperty przed SETem).
+local function setting_number(class, prop)
+  local ok, v = pcall(function() return DCT.get(DCT.settings(class), prop) end)
+  return ok and type(v) == "number" and v or nil
+end
 
 local ProjectEarnings = require("project_earnings")
 local OperatingCosts = require("operating_costs")
@@ -92,7 +194,17 @@ local function read_config()
   return cfg
 end
 
-local ORDER = { "failure_rate", "repair_time", "build_cost", "part_cost", "refund", "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings", "cooling_cost", "power_cost" }
+local ORDER = {
+  "failure_rate", "repair_time",
+  "overload_mult", "idle_mult", "sudden_share", "warning_time", "open_incidents",
+  "startup_time", "grace_time", "quiet_time",
+  "breakdowns_enabled", "load_scaled", "drive_failures", "rack_outages", "rack_air_filters",
+  "build_cost", "part_cost", "refund", "cooling_cost", "power_cost",
+  "penalty_rate", "cancel_fee", "completion_bonus", "rep_gain", "rep_loss",
+  "competitor_speed", "offer_frequency", "offer_expiry", "pick_cheapest_racks",
+  "loan_limits", "loan_fee", "loan_window", "early_rebate", "revenue_share",
+  "delivery_time", "late_interest", "xp_gain", "xp_required", "earnings",
+}
 
 -- Ten sam układ, co plik z launchera: komentarze i kolejność zostają, żeby dało się go edytować ręcznie.
 local function save_config(cfg)
@@ -184,6 +296,80 @@ local function register(reason)
     add({ target = "settings:DCTLoanSettings", mul = { LateInterestPerMinute = cfg.late_interest } })
   end
 
+  -- Awarie: nowe mnożniki (Float, mul) i przełączniki (set false przy 0).
+  for key, props in pairs(BREAKDOWN_SUB) do
+    local f = cfg[key]
+    if f ~= 1 then
+      add({ target = "settings:DCTBreakdownSettings", mul = scaled(props, f) })
+    end
+  end
+  for key, prop in pairs(BREAKDOWN_BOOL) do
+    if cfg[key] == 0 then
+      add({ target = "settings:DCTBreakdownSettings", set = { [prop] = false } })
+    end
+  end
+  -- MaxOpenIncidents/Cap to IntProperty: SET absolutny z runtime-odczytanego oryginału,
+  -- bo mul zostawiłby ułamki. Cap po zmianie nie może zejść poniżej Max.
+  if cfg.open_incidents ~= 1 then
+    local orig = setting_number("DCTBreakdownSettings", "MaxOpenIncidents")
+    local orig_cap = setting_number("DCTBreakdownSettings", "MaxOpenIncidentsCap")
+    if orig and orig_cap then
+      local max_v = math.floor(orig * cfg.open_incidents + 0.5)
+      local cap_v = math.floor(orig_cap * cfg.open_incidents + 0.5)
+      add({ target = "settings:DCTBreakdownSettings", set = {
+        MaxOpenIncidents = max_v,
+        MaxOpenIncidentsCap = math.max(cap_v, max_v),
+      } })
+    else
+      DCT.warn("open_incidents: nie mogę odczytać MaxOpenIncidents/Cap, tweak pominięty")
+    end
+  end
+
+  -- Kontrakty i reputacja (DCTCloudSettings, wszystkie Float: mul).
+  for key, props in pairs(CLOUD_SUB) do
+    local f = cfg[key]
+    if f ~= 1 then
+      add({ target = "settings:DCTCloudSettings", mul = scaled(props, f) })
+    end
+  end
+  if cfg.pick_cheapest_racks == 0 then
+    add({ target = "settings:DCTCloudSettings", set = { [CLOUD_BOOL.pick_cheapest_racks] = false } })
+  end
+
+  -- Kredyty (DCTLoanSettings). FeeShare/Rebate/RevenueShare to Float: mul.
+  if cfg.loan_fee ~= 1 then
+    local ops = {}
+    for i = 1, 3 do ops["Plans[" .. i .. "].FeeShare"] = cfg.loan_fee end
+    add({ target = "settings:DCTLoanSettings", mul = ops })
+  end
+  if cfg.early_rebate ~= 1 then
+    add({ target = "settings:DCTLoanSettings", mul = { EarlyRepayRebate = cfg.early_rebate } })
+  end
+  if cfg.revenue_share ~= 1 then
+    add({ target = "settings:DCTLoanSettings", mul = { MaxRevenueShare = cfg.revenue_share } })
+  end
+  -- Minutes/CreditLines to IntProperty: SET absolutny z runtime-odczytanego oryginału.
+  if cfg.loan_window ~= 1 then
+    local ops, missing = {}, false
+    for i = 1, 3 do
+      local o = setting_number("DCTLoanSettings", "Plans[" .. i .. "].Minutes")
+      if o then ops["Plans[" .. i .. "].Minutes"] = math.floor(o * cfg.loan_window + 0.5)
+      else missing = true end
+    end
+    if missing then DCT.warn("loan_window: nie mogę odczytać Plans[i].Minutes, tweak pominięty")
+    else add({ target = "settings:DCTLoanSettings", set = ops }) end
+  end
+  if cfg.loan_limits ~= 1 then
+    local ops, missing = {}, false
+    for i = 1, 12 do
+      local o = setting_number("DCTLoanSettings", "CreditLines[" .. i .. "]")
+      if o then ops["CreditLines[" .. i .. "]"] = math.floor(o * cfg.loan_limits + 0.5)
+      else missing = true end
+    end
+    if missing then DCT.warn("loan_limits: nie mogę odczytać CreditLines[i], tweak pominięty")
+    else add({ target = "settings:DCTLoanSettings", set = ops }) end
+  end
+
   DCT.log("Earnings multiplier (%s): x%s", reason, cfg.earnings)
   if cfg.earnings ~= 1 then
     local coin_prices = {}
@@ -229,6 +415,15 @@ end
 
 register("start")
 
+-- Oryginalne wartości pól z SET absolutnym (IntProperty), odczytane zanim jakikolwiek
+-- tweak zdążył je zaokrąglić. Menu pokazuje je jako „w grze” zamiast odzyskiwać
+-- przez dzielenie już zaokrąglonej liczby live/f (to zniekształcało bazę).
+local SET_ORIGINALS = {
+  open_incidents = setting_number("DCTBreakdownSettings", "MaxOpenIncidents"),
+  loan_window = setting_number("DCTLoanSettings", "Plans[1].Minutes"),
+  loan_limits = setting_number("DCTLoanSettings", "CreditLines[12]"),
+}
+
 DCT.on("game_ready", function()
   local cfg = read_config()
   tweak_catalog_prices(cfg.part_cost)
@@ -246,6 +441,7 @@ local ok, e = pcall(function()
   menu.start({
     DEFAULTS = DEFAULTS, LIMITS = LIMITS, read_config = read_config,
     apply_config = apply_config, language = language,
+    SET_ORIGINALS = SET_ORIGINALS,
   })
 end)
 if not ok then DCT.warn("panel w menu głównym wyłączony: %s", tostring(e)) end
