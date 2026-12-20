@@ -37,6 +37,7 @@ Parts.UNIT = { cpu = "GPU", gpu = "tok/s", ram = "GB", psu = "W" }
 Parts.CATEGORIES = { "cpu", "gpu", "ram", "psu" }
 Parts.SLOT_LABEL = { gpu = "GPU", ram = "RAM", psu = "PSU", cpu = "CPU" }
 
+local snapshot = nil
 local guide = nil               -- pozycja prowadzona: { rack, def, def_id, name, count_before, asked, deadline }
 local catalog = { indexed = false, by_def = {}, shop = {} }
 
@@ -97,6 +98,7 @@ end
 function Parts.reset()
   catalog.indexed, catalog.by_def, catalog.shop = false, {}, {}
   guide = nil
+  snapshot = nil
   Parts.last_status = nil
 end
 Parts.reset()
@@ -234,13 +236,8 @@ end
 -- Szafa: { ref, tier, pos, name, parts = { { actor, def_id, name, category, size, rank, paid } } }.
 -- Części z rejestru gry w promieniu Parts.RADIUS od środka szafy; bez SlotPoints (na żywo
 -- zawiodły) — wykrywanie nie zależy od Occupant ani GetRack.
-function Parts.rack(ref)
-  local out = { ref = ref, tier = nil, pos = valid(ref) and location(ref) or nil, parts = {} }
-  tr("rack:start")
-  if not valid(ref) then tr("rack:brak szafy") return out end
-  pcall(function() out.tier = tonumber(ref:GetRackTier()) end)
-  tr("rack:tier", tostring(out.tier))
-  if out.pos == nil then tr("rack:bez pozycji") return out end
+local function scan_parts()
+  local items = {}
   local ok, managers = pcall(DCT.find_all, "BaquBuildManager")
   for _, m in ipairs(ok and managers or {}) do
     if valid(m) then
@@ -255,18 +252,51 @@ function Parts.rack(ref)
           if not name or not name:find("^DA_Part_") then return end   -- tylko części
           local p = location(actor)
           if not p then return end
-          local d = (p.x - out.pos.x) * (p.x - out.pos.x) + (p.y - out.pos.y) * (p.y - out.pos.y)
-          if d > Parts.RADIUS * Parts.RADIUS then return end
-          local info = Parts.info(def)
-          if info then
-            out.parts[#out.parts + 1] = {
-              actor = actor, def_id = Parts.def_id(name), name = info.name or name,
-              category = info.category, size = info.size, rank = info.rank,
-              watts = info.watts, gpu_limit = info.gpu_limit, ram = info.ram,
-              paid = tonumber(e.PaidCost), pos = p,
-            }
-          end
+          items[#items + 1] = { actor = actor, def = def, name = name, paid = tonumber(e.PaidCost), pos = p }
         end)
+      end
+    end
+  end
+  return items
+end
+
+-- Jedna migawka części dla całego odświeżenia listy lub planu. Operacje montażu
+-- i potwierdzania wyniku poza odświeżeniem zawsze korzystają z aktualnego rejestru.
+function Parts.with_snapshot(fn)
+  local previous = snapshot
+  snapshot = false
+  local ok, result = pcall(fn)
+  snapshot = previous
+  if not ok then error(result, 0) end
+  return result
+end
+
+function Parts.rack(ref)
+  local out = { ref = ref, tier = nil, pos = valid(ref) and location(ref) or nil, parts = {} }
+  tr("rack:start")
+  if not valid(ref) then tr("rack:brak szafy") return out end
+  pcall(function() out.tier = tonumber(ref:GetRackTier()) end)
+  tr("rack:tier", tostring(out.tier))
+  if out.pos == nil then tr("rack:bez pozycji") return out end
+  local items
+  if snapshot ~= nil then
+    if snapshot == false then snapshot = scan_parts() end
+    items = snapshot
+  else
+    items = scan_parts()
+  end
+  for _, part in ipairs(items) do
+    local p = part.pos
+    local dx, dy = p.x - out.pos.x, p.y - out.pos.y
+    if dx * dx + dy * dy <= Parts.RADIUS * Parts.RADIUS then
+      local info = Parts.info(part.def)
+      if info then
+        out.parts[#out.parts + 1] = {
+          actor = part.actor, def_id = Parts.def_id(part.name), name = info.name or part.name,
+          category = info.category, size = info.size, rank = info.rank,
+          watts = info.watts, gpu_limit = info.gpu_limit, ram = info.ram,
+          paid = part.paid, pos = p,
+        }
       end
     end
   end

@@ -146,6 +146,7 @@ function VR.build(tree, t, style)
       if not self.Slot then return nil end
       return { title = self.Slot.label, body = self.DescText or self.TipText or t.slot_hint }
     end)
+    row.LocalAction = true
     row.Action = function(self) if self.Slot then page.Pick = { label = self.Slot.label } end end
     local slot = rail:AddChild(row.Root)
     pcall(function() slot:SetPadding({ Left = 0, Top = i > 1 and 4 or 0, Right = 0, Bottom = 0 }) end)
@@ -243,10 +244,172 @@ function VR.build(tree, t, style)
   return page
 end
 
+-- Wybór slotu potrzebuje już odczytanych danych, bez ponownego skanowania hali.
+function VR.redraw_slot(page, deferred)
+  local rack, slots, parts = page.LastRack, page.LastSlots, page.LastParts
+  if not rack or not slots or not parts then return end
+  local t, cache, Uset, Ushow = page.T, page.Cache, U.set, U.show
+  page.PendingChecks = {}
+  -- Domyślny wybór: pierwszy slot; utrzymanie wyboru po nazwie (kolejność slotów stała).
+  local pick = nil
+  if page.Pick then
+    for _, s in ipairs(slots) do if s.label == page.Pick.label then pick = s end end
+    if not pick then page.Pick = nil end
+  end
+  if not pick and slots[1] then page.Pick = { label = slots[1].label }; pick = slots[1] end
+  local pk = pick and pick.label or nil
+  if page.PickKey ~= pk then
+    page.PickKey, page.PowerOver, page.PowerHover = pk, nil, nil
+  end
+  page.Pick = pick   -- prawdziwy slot (z part/point): OnSellPart czyta pick.part z page.Pick
+  page.PickWatts = (pick and pick.part) and tonumber(pick.part.watts) or nil
+
+  -- Lewy rail: ikona kategorii, nazwa, chip wartości zamontowanej części; opis pod spodem.
+  for i, row in ipairs(page.SlotRows) do
+    local s = slots[i]
+    if s then
+      row.Slot, row.Shown, row.Enabled = s, true, true
+      Uset(row.Title, row.Cache, "title", s.label or "?")
+      row:SetIcon(U.glyph(s.category))
+      local part = s.part
+      row.TipText = part and (t.param(part.size or 0, t.unit[s.category] or "") .. " · " .. t.tip_swap) or t.slot_hint
+      if row.Chip then
+        Ushow(row.Chip.Root, part ~= nil)
+        if part then
+          Uset(row.Chip.Text, row.Chip.Cache, "v", s.category == "cpu"
+            and (tostring(part.gpu_limit or "?") .. " GPU")
+            or t.param(part.size or 0, t.unit[s.category] or ""))
+        end
+      end
+      Ushow(row.Desc, part ~= nil)
+      if part then Uset(row.Desc, row.Cache, "desc", part.name or part.id or "?") end
+      if (s.label == (pick and pick.label)) ~= row.Selected then
+        row.Selected = s.label == (pick and pick.label)
+        row:Paint(row, false)
+      end
+      Ushow(row.Root, true)
+    else
+      row.Slot, row.Shown, row.Enabled = nil, false, false
+      row.Selected = false
+      Ushow(row.Root, false)
+    end
+  end
+
+  -- Nagłówek slotu: ikona, nazwa i chip stanu (Puste albo zamontowana część z parametrem).
+  if pick then
+    Uset(page.SlotTitle, cache, "stitle", pick.label or "?")
+    Uset(U.content(page.SlotIcon), cache, "sicon", U.glyph(pick.category))
+    Uset(page.SlotState.Text, page.SlotState.Cache, "sstate",
+      pick.part and ((pick.part.name or "?") .. " · " .. t.param(pick.part.size or 0, t.unit[pick.category] or ""))
+        or t.slot_empty)
+    Ushow(page.SellPart.Root, pick.part ~= nil)   -- sprzedaż części tylko przy zajętymslocie
+    if pick.part then
+      local paid = tonumber(pick.part.paid) or 0
+      Uset(page.SellPart.Text, page.SellPart.Cache, "sp", paid > 0
+        and (t.sell_part .. " · +" .. tostring(math.floor(paid)) .. " $") or t.sell_part)
+    end
+  else
+    Uset(page.SlotTitle, cache, "stitle", "")
+    Uset(page.SlotState.Text, page.SlotState.Cache, "sstate", "")
+    Ushow(page.SellPart.Root, false)
+  end
+
+  -- Karty części dla wybranego slotu (zamontowana poza listą); zajęty slot: cena ze zwrotem.
+  local items, old = {}, pick and pick.part or nil
+  for _, p in ipairs(pick and parts.shop(pick.category) or {}) do
+    if not (old and (old.def == p.def or (old.def_id ~= nil and old.def_id == p.id)
+        or (old.id ~= nil and old.id == p.id))) then
+      items[#items + 1] = p
+    end
+  end
+  for i, row in ipairs(page.Cards) do
+    local p = items[i]
+    if p and pick then
+      local same_choice = row.Part == p and row.Slot and row.Slot.label == pick.label
+      row.Shown, row.Buy.Shown = true, true
+      row.Part, row.Slot, row.Rack = p, pick, rack
+      row.Buy.Part = p
+      local raw = (tonumber(p.cost) or 0) - (old and tonumber(old.paid) or 0)
+      local price = t.buy(math.max(raw, 0))
+      Uset(row.Name, row.Cache, "name", p.name or p.id or "?")
+      row:SetIcon(U.glyph(p.category))
+      Uset(row.Chip.Text, row.Chip.Cache, "v", p.category == "cpu"
+        and (tostring(p.gpu_limit or "?") .. " GPU")
+        or t.param(p.size or 0, t.unit[p.category] or ""))
+      Uset(row.Tier.Text, row.Tier.Cache, "t", p.rank and t.tier_badge(p.rank) or "")
+      local function validate_card()
+        local need = parts.level_lock and parts.level_lock(p.def) or nil
+        local ok_v, reason = true, nil
+        if need == nil then ok_v, reason = parts.veto(rack.ref, p.def, pick.point) end
+        row.Buy.Enabled = ok_v ~= false and need == nil
+        row.Enabled = row.Buy.Enabled
+        Uset(row.Buy.Text, row.Buy.Cache, "buy", need ~= nil and t.lock_chip(need) or price)
+        row.Buy:SetIcon(U.glyph(need ~= nil and "lock" or "plus"))
+        if need ~= nil then
+          row.Buy:SetIconColor(U.color("Warning"))
+            row.TipText = t.needs_level(need)
+        end
+        if need == nil then
+          row.TipText = (p.name or p.id or "?") .. " · " .. t.param(p.size or 0, t.unit[p.category] or "")
+            .. (p.watts ~= nil and p.watts > 0 and (" · " .. fmt_w(p.watts) .. " W") or "")
+            .. (p.category == "cpu" and p.gpu_limit ~= nil and (" · " .. t.gpu_limit(p.gpu_limit)) or "")
+            .. (p.category == "gpu" and p.ram ~= nil and (" · " .. t.ram_req(p.ram)) or "")
+            .. " · " .. price
+            .. (ok_v == false and (" · " .. tostring(reason)) or "") .. " · " .. t.tip_swap
+        end
+        if need == nil then
+          if ok_v == false then
+            row.Buy:SetIconColor(U.color("Warning"))
+            row.TipText = tostring(reason) .. " · " .. t.tip_swap
+          elseif raw < 0 then
+            -- wymiana na tańszą: nie „+0 $”, tylko ile odzyskasz (jak „+$600” w menu gry)
+            Uset(row.Buy.Text, row.Buy.Cache, "buy", "+" .. fmt_w(-raw) .. " $")
+            row.Buy:SetIcon(U.glyph("down"))
+            row.Buy:SetIconColor(U.color("Success"))
+            row.TipText = (row.TipText or "") .. " · " .. t.refund_hint
+          else
+            row.Buy:SetIconColor(U.button_style("Secondary").text)
+          end
+        end
+      end
+      if deferred then
+        -- Podczas zmiany slotu od razu pokaż kartę, ale zakup odblokuj po sprawdzeniu.
+        -- Przy okresowym odświeżeniu tej samej karty zachowaj poprzedni stan do czasu kontroli.
+        if not same_choice then
+          row.Enabled, row.Buy.Enabled = false, false
+          Uset(row.Buy.Text, row.Buy.Cache, "buy", price)
+          row.Buy:SetIcon(U.glyph("plus"))
+          row.TipText = price
+        end
+        page.PendingChecks[#page.PendingChecks + 1] = validate_card
+      else
+        validate_card()
+      end
+      Ushow(row.Root, true)
+    else
+      row.Shown, row.Buy.Shown = false, false
+      row.Part, row.Slot, row.Rack = nil, nil, nil
+      row.Buy.Part = nil
+      row.Enabled, row.Buy.Enabled = false, false
+      Ushow(row.Root, false)
+    end
+  end
+
+end
+
+-- Najwyżej jedna kontrola BuildLimit/poziomu na tick, z aktualnego wyboru.
+function VR.step_checks(page)
+  local pending = page.PendingChecks
+  if pending and #pending > 0 then
+    local check = table.remove(pending, 1)
+    check()
+  end
+end
+
 -- Wypełnia stronę danymi szafy. rack: Parts.rack(ref); slots: Parts.slots(ref); entry: wiersz
 -- listy; parts: moduł parts.lua; upg: { tier, cost, name } następny stopień szafy albo nil;
 -- money_text/status_text: napisy; state: { power, mode, group }; sell_armed: bool.
-function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, state, sell_armed)
+function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, state, sell_armed, deferred)
   local t, cache, Uset, Ushow = page.T, page.Cache, U.set, U.show
   rack = rack or { ref = entry and entry.ref or nil, tier = nil, parts = {} }   -- szafa nieczytelna: nie wywalamy ticka
 
@@ -268,10 +431,6 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   page.StatPower.Cache.vh = nil
   page.PowerBase = cap ~= nil and (fmt_w(used) .. " / " .. fmt_w(cap)) or "-"
   page.PowerCap, page.PowerUsed = cap, used
-  local pk = pick and pick.label or nil
-  if page.PickKey ~= pk then   -- zmiana slotu czyści utrwalone przekroczenie
-    page.PickKey, page.PowerOver, page.PowerHover = pk, nil, nil
-  end
   page.PowerColorBase = cap == nil and U.color("Danger")
     or (used > cap and U.color("Danger") or (page.Powered and U.color("Warning") or U.color("Text")))
   page.StatPower:SetColor(page.PowerColorBase)
@@ -350,127 +509,8 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   for _, s in ipairs(slots) do if s.part ~= nil then used = used + 1 end end
   Uset(page.Count, cache, "count", used .. " / " .. #slots)
 
-  -- Domyślny wybór: pierwszy slot; utrzymanie wyboru po nazwie (kolejność slotów stała).
-  local pick = nil
-  if page.Pick then
-    for _, s in ipairs(slots) do if s.label == page.Pick.label then pick = s end end
-    if not pick then page.Pick = nil end
-  end
-  if not pick and slots[1] then page.Pick = { label = slots[1].label }; pick = slots[1] end
-  page.Pick = pick   -- prawdziwy slot (z part/point): OnSellPart czyta pick.part z page.Pick
-  page.PickWatts = (pick and pick.part) and tonumber(pick.part.watts) or nil
-
-  -- Lewy rail: ikona kategorii, nazwa, chip wartości zamontowanej części; opis pod spodem.
-  for i, row in ipairs(page.SlotRows) do
-    local s = slots[i]
-    if s then
-      row.Slot, row.Shown, row.Enabled = s, true, true
-      Uset(row.Title, row.Cache, "title", s.label or "?")
-      row:SetIcon(U.glyph(s.category))
-      local part = s.part
-      row.TipText = part and (t.param(part.size or 0, t.unit[s.category] or "") .. " · " .. t.tip_swap) or t.slot_hint
-      if row.Chip then
-        Ushow(row.Chip.Root, part ~= nil)
-        if part then
-          Uset(row.Chip.Text, row.Chip.Cache, "v", s.category == "cpu"
-            and (tostring(part.gpu_limit or "?") .. " GPU")
-            or t.param(part.size or 0, t.unit[s.category] or ""))
-        end
-      end
-      Ushow(row.Desc, part ~= nil)
-      if part then Uset(row.Desc, row.Cache, "desc", part.name or part.id or "?") end
-      if (s.label == (pick and pick.label)) ~= row.Selected then
-        row.Selected = s.label == (pick and pick.label)
-        row:Paint(row, false)
-      end
-      Ushow(row.Root, true)
-    else
-      row.Slot, row.Shown, row.Enabled = nil, false, false
-      row.Selected = false
-      Ushow(row.Root, false)
-    end
-  end
-
-  -- Nagłówek slotu: ikona, nazwa i chip stanu (Puste albo zamontowana część z parametrem).
-  if pick then
-    Uset(page.SlotTitle, cache, "stitle", pick.label or "?")
-    Uset(U.content(page.SlotIcon), cache, "sicon", U.glyph(pick.category))
-    Uset(page.SlotState.Text, page.SlotState.Cache, "sstate",
-      pick.part and ((pick.part.name or "?") .. " · " .. t.param(pick.part.size or 0, t.unit[pick.category] or ""))
-        or t.slot_empty)
-    Ushow(page.SellPart.Root, pick.part ~= nil)   -- sprzedaż części tylko przy zajętymslocie
-    if pick.part then
-      local paid = tonumber(pick.part.paid) or 0
-      Uset(page.SellPart.Text, page.SellPart.Cache, "sp", paid > 0
-        and (t.sell_part .. " · +" .. tostring(math.floor(paid)) .. " $") or t.sell_part)
-    end
-  else
-    Uset(page.SlotTitle, cache, "stitle", "")
-    Uset(page.SlotState.Text, page.SlotState.Cache, "sstate", "")
-    Ushow(page.SellPart.Root, false)
-  end
-
-  -- Karty części dla wybranego slotu (zamontowana poza listą); zajęty slot: cena ze zwrotem.
-  local items, old = {}, pick and pick.part or nil
-  for _, p in ipairs(pick and parts.shop(pick.category) or {}) do
-    if not (old and (old.def == p.def or (old.def_id ~= nil and old.def_id == p.id)
-        or (old.id ~= nil and old.id == p.id))) then
-      items[#items + 1] = p
-    end
-  end
-  for i, row in ipairs(page.Cards) do
-    local p = items[i]
-    if p and pick then
-      row.Part, row.Slot, row.Rack = p, pick, rack
-      row.Buy.Part = p   -- alias: hover na przycisku ceny też niesie pobór (źródło delty = hot)
-    local ok_v, reason = parts.veto(rack.ref, p.def, pick.point)
-    local raw = (tonumber(p.cost) or 0) - (old and tonumber(old.paid) or 0)   -- ujemne = odzysk
-    local price = t.buy(math.max(raw, 0))
-      local need = parts.level_lock and parts.level_lock(p.def) or nil   -- „Wymaga poziomu N” jak w menu gry
-      row.Buy.Enabled = ok_v ~= false and need == nil
-      Uset(row.Name, row.Cache, "name", p.name or p.id or "?")
-      row:SetIcon(U.glyph(p.category))
-      Uset(row.Chip.Text, row.Chip.Cache, "v", p.category == "cpu"
-        and (tostring(p.gpu_limit or "?") .. " GPU")
-        or t.param(p.size or 0, t.unit[p.category] or ""))
-      Uset(row.Tier.Text, row.Tier.Cache, "t", p.rank and t.tier_badge(p.rank) or "")
-      Uset(row.Buy.Text, row.Buy.Cache, "buy", need ~= nil and t.lock_chip(need) or price)
-      row.Buy:SetIcon(U.glyph(need ~= nil and "lock" or "plus"))
-      if need ~= nil then
-        row.Buy:SetIconColor(U.color("Warning"))
-        row.TipText = t.needs_level(need) .. " · " .. (t.level_locked and "" or "")
-        row.TipText = t.needs_level(need)
-      end
-      if need == nil then
-        row.TipText = (p.name or p.id or "?") .. " · " .. t.param(p.size or 0, t.unit[p.category] or "")
-          .. (p.watts ~= nil and p.watts > 0 and (" · " .. fmt_w(p.watts) .. " W") or "")
-          .. (p.category == "cpu" and p.gpu_limit ~= nil and (" · " .. t.gpu_limit(p.gpu_limit)) or "")
-          .. (p.category == "gpu" and p.ram ~= nil and (" · " .. t.ram_req(p.ram)) or "")
-          .. " · " .. price
-          .. (ok_v == false and (" · " .. tostring(reason)) or "") .. " · " .. t.tip_swap
-      end
-      if need == nil then
-        if ok_v == false then
-          row.Buy:SetIconColor(U.color("Warning"))
-          row.TipText = tostring(reason) .. " · " .. t.tip_swap
-        elseif raw < 0 then
-          -- wymiana na tańszą: nie „+0 $”, tylko ile odzyskasz (jak „+$600” w menu gry)
-          Uset(row.Buy.Text, row.Buy.Cache, "buy", "+" .. fmt_w(-raw) .. " $")
-          row.Buy:SetIcon(U.glyph("down"))
-          row.Buy:SetIconColor(U.color("Success"))
-          row.TipText = (row.TipText or "") .. " · " .. t.refund_hint
-        else
-          row.Buy:SetIconColor(U.button_style("Secondary").text)
-        end
-      end
-      Ushow(row.Root, true)
-    else
-      row.Part, row.Slot, row.Rack = nil, nil, nil
-      row.Buy.Part = nil
-      row.Buy.Enabled = false
-      Ushow(row.Root, false)
-    end
-  end
+  page.LastRack, page.LastSlots, page.LastParts = rack, slots, parts
+  VR.redraw_slot(page, deferred)
 
   -- Ulepszenie samej szafy: przycisk i opis, co da następny szczebel.
   if upg and upg.locked ~= nil then

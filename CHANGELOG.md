@@ -1,5 +1,11 @@
 # Changelog
 
+## Upgrade All 0.1.2
+- Temporarily disable the bulk upgrade button and mark it yellow with a Coming soon label in English and Polish.
+- Reduce complete rack and part registry scans, and reuse data for menu-only interactions.
+- Spread part eligibility checks across game ticks, throttle upgrade confirmation polling and reduce redundant widget updates.
+- Add timing logs for slow menu operations.
+
 ## Difficulty & Earnings 0.3.17
 - Menu and settings text fixes (Polish and English), English "Defaults" button label, description consistency.
 

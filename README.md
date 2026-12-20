@@ -6,7 +6,7 @@ Four independent, unofficial host-side mods. Install any combination. Each requi
 | --- | --- | --- |
 | [Difficulty & Earnings](HardMode/) | 0.3.17 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
 | [Level-Based Build Limits](BuildLimit/) | 0.2.13 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
-| [Upgrade All](modUpgradeAll/) | 0.1.1 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), a rack list with problem chips and a bulk upgrade panel with prices. |
+| [Upgrade All](modUpgradeAll/) | 0.1.2 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), and a rack list with problem chips. Bulk upgrades are marked Coming soon. |
 | [Rack Cable Groups](DistributorGroups/) | 0.1.4 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
 
 ## Installation
@@ -37,7 +37,7 @@ See the [changelog](CHANGELOG.md) for source changes and release history. Co-op 
 
 ### Upgrade All
 
-Open any console TV and pick the Upgrade All tab. The rack list shows every rack and disk array with its tier, group, mode, token rate and problem chips (power, air, network, overloaded PSU, empty rack, no project). Select racks and open the bulk panel for a full plan with prices: part swaps, fills for empty slots and rack upgrades, ranked by gain per dollar, with "buy all" and "buy what fits" windows.
+Open any console TV and pick the Upgrade All tab. The rack list shows every rack and disk array with its tier, group, mode, token rate and problem chips (power, air, network, overloaded PSU, empty rack, no project). Bulk upgrades are temporarily disabled and marked "Coming soon".
 
 Inside a rack you can mount, buy, sell or downgrade parts exactly like in the game's own rack menu: the power card shows draw versus PSU capacity, hovering a part shows the power delta in green or red, GPU cards list their RAM requirement and locked parts show the required company level. Power on/off, mode, group, selling the whole rack and rack upgrades work through the game itself; the mod never changes prices or the economy.
 

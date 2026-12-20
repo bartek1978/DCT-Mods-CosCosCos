@@ -9,6 +9,8 @@
 local function make(D)
   local U = {}
   local count = 0
+  local visibility = setmetatable({}, { __mode = "k" })
+  local icon_content = setmetatable({}, { __mode = "k" })
 
   local CLEAR = { R = 0, G = 0, B = 0, A = 0 }
   local PANEL_KIND = { Window = 0, Card = 1, Inset = 2, Highlight = 3, Gold = 4, Lab = 5, Success = 6, Bar = 7, Hud = 8 }
@@ -139,6 +141,7 @@ local function make(D)
     pcall(function() w:SetWidthOverride(box or 16) end)
     pcall(function() w:SetHeightOverride(box or 16) end)
     pcall(function() w:SetContent(t) end)
+    icon_content[w] = t
     return w
   end
 
@@ -179,15 +182,14 @@ local function make(D)
 
   -- Tekst zmieniany tylko, gdy wartość inna (oszczędza przerysowywanie).
   function U.set(block, cache, key, value)
-    if not U.valid(block) then return end
     value = tostring(value == nil and "" or value)
-    if cache[key] == value then return end
+    if cache[key] == value or not U.valid(block) then return end
     cache[key] = value
     pcall(function() block:SetText(FText(value)) end)
   end
 
   function U.tint(block, color, cache, key)
-    if not U.valid(block) or cache[key or "c"] == color then return end
+    if cache[key or "c"] == color or not U.valid(block) then return end
     cache[key or "c"] = color
     pcall(function()
       block:SetColorAndOpacity({ SpecifiedColor = color, ColorUseRule = 0 })
@@ -196,14 +198,18 @@ local function make(D)
 
   -- Tekst ikony (U.icon zwraca pudełko; glif jest jego zawartością).
   function U.content(holder)
+    local inner = icon_content[holder]
+    if inner then return inner end
     local ok, inner = pcall(function() return holder:GetContent() end)
     if ok and U.valid(inner) then return inner end
     return nil
   end
 
   function U.show(block, on)
-    if not U.valid(block) then return end
-    pcall(function() block:SetVisibility(on and 0 or 1) end)
+    local desired = on and 0 or 1
+    if block == nil or visibility[block] == desired or not U.valid(block) then return end
+    local ok = pcall(function() block:SetVisibility(desired) end)
+    if ok then visibility[block] = desired end
   end
 
   -- Powierzchnia: panel gry (Border przyjmuje mysz) z nakładką drugiego obrysu, przełączaną widocznością.

@@ -94,6 +94,17 @@ function VB.build(tree, t, t_rack, style)
   return page
 end
 
+-- W trakcie kolejki plan jest już zatwierdzony. Aktualizujemy tylko stan i saldo.
+function VB.progress(page, money_text, flow)
+  local t = page.T
+  page.BuyAll.Enabled, page.BuyFit.Enabled = false, false
+  local money_value = tostring(money_text or ""):match("(%d[%d%s]*)%s*%$") or ""
+  U.set(page.StatMoney.Value, page.StatMoney.Cache, "v", (money_value:gsub("%s+$", "")))
+  U.show(page.StateChip.Root, true)
+  U.set(page.StateChip.Text, page.StateChip.Cache, "s",
+    flow.report or t.running(flow.done or 0, flow.total or 0, flow.spent or 0))
+end
+
 -- Wypełnia panel. entries: zaznaczone szafy; parts: moduł parts.lua; chains/info: ulepszenia szaf;
 -- money: liczba; money_text: gotowy napis; t_rack: sekcja rack; flow: { done, total, spent, report } albo nil.
 -- Zwraca plan: { ranked = wymiany po rankingu, upgrades = ulepszenia szaf, total_all }.

@@ -19,6 +19,7 @@ local K = {}
 
 local Prefix = "UpgradeConsole_"
 local RefreshSeconds = 2
+local EnsureSeconds = 0.25
 local S = {}
 local Counter = 0
 local HudRef = nil
@@ -33,6 +34,15 @@ local function Try(fn) local ok, r = pcall(fn) if ok then return r end return ni
 local function Hovered(w) return valid(w) and Try(function() return w:IsHovered() end) == true end
 local function Now() return os.clock() end
 local function Log(fmt, ...) DCT.log(fmt, ...) end
+local slow_logged = {}
+local function Slow(label, started)
+  local now = Now()
+  local elapsed = (now - started) * 1000
+  if elapsed >= 25 and (slow_logged[label] == nil or now - slow_logged[label] >= 5) then
+    slow_logged[label] = now
+    Log("wydajność: %s %.0f ms", label, elapsed)
+  end
+end
 
 -- Powód odmowy (klucz z parts/game.lua) jako tekst interfejsu. TYLKO napisy: tablice tekstów
 -- mieszają napisy z funkcjami (guide_timeout itd.), sklejenie funkcji z napisem wywala tick.
@@ -324,6 +334,8 @@ local function rack_upg_step()
     r.report = { done = r.done, total = r.total, spent = r.spent,
       report = PendingText({ phase = "sent", name = item_now and item_now.name or "?", slot = nil,
         elapsed = now - r.current.started }) }
+    if r.current.next_check and now < r.current.next_check then return end
+    r.current.next_check = now + 0.25
     local result = Game:check(r.current.token)
     if result == nil then
       if now < r.deadline then return end
@@ -403,10 +415,23 @@ local function guide_step_result(r, why)
   end
 end
 
+-- Polling potwierdzenia nie musi działać z częstotliwością kursora.
+local function check_part()
+  local pending = Parts.pending()
+  if pending == nil then S.NextPartCheck = nil; return nil end
+  if pending.phase == "swap" and pending.elapsed <= 4 then return nil end
+  local now = Now()
+  if S.NextPartCheck and now < S.NextPartCheck then return nil end
+  S.NextPartCheck = now + 0.25
+  return Parts.check()
+end
+
 local function step_guide()
   if S.Guide == nil then return end
-  local r = Parts.check()
-  if r == "ok" then guide_step_result(nil)
+  local r = check_part()
+  if r == "ok" then
+    guide_step_result(nil)
+    S.Refresh = -1000
   elseif r == "timeout" then
     S.Guide = nil
     DCT.toast(Texts.bulk.guide_timeout(S.LastMount or "?") .. " (" .. Why(Parts.last_error or "timeout") .. ")", "warning")
@@ -584,6 +609,7 @@ function start_guided(items)
 end
 
 local function BuildPage(console)
+  local started = Now()
   local holder, w, tree, canvas, style = scaffold(console)
   local page
   if S.Mode == "rack" and S.Entry then
@@ -599,6 +625,7 @@ local function BuildPage(console)
   end
   page.Widget, page.Address = w, Try(function() return w:GetAddress() end)
   page.RootWidget = finish_page(console, holder, w, tree, canvas, page.Root)
+  Slow("budowa strony " .. S.Mode, started)
   return page
 end
 
@@ -737,6 +764,7 @@ function Refresh()
   local page = S.Page
   if page == nil then return end
   S.Refresh = Now()
+  local started = S.Refresh
   local money_text = Texts.console.yours(DCT.money())
   if S.Mode == "rack" and S.Entry then
     Stage("odświeżenie szafa:start")
@@ -754,7 +782,7 @@ function Refresh()
       local upg = upgrade_info(S.Entry)
       VR.fill(page, rack, slots, S.Entry, Parts, upg and
         { tier = upg.tier, cost = upg.cost, name = upg.name, locked = upg.locked } or nil,
-        money_text, S.Status, Game.rack_state(S.Entry.ref), S.SellArmed == true)
+        money_text, S.Status, Game.rack_state(S.Entry.ref), S.SellArmed == true, true)
     end)
     if not ok then Log("zakładka: odświeżenie menu szafy nie wyszło: %s", tostring(e)) end
     Stage("odświeżenie szafa:koniec")
@@ -763,24 +791,37 @@ function Refresh()
       local flow = S.Guide and { done = S.Guide.done, total = #S.Guide.items, spent = S.Guide.spent,
         report = (S.Waiting or Texts.bulk.guide_progress(S.Guide.done, #S.Guide.items, Texts.money(S.Guide.spent))) }
         or (S.RackUpg and S.RackUpg.report)
-      VB.fill(page, S.Entries, Parts, Game.chains(), Game.info, DCT.money(), money_text, Texts.rack, flow)
+      if flow == nil and S.RackUpg then
+        local r = S.RackUpg
+        flow = { done = r.done, total = r.total, spent = r.spent }
+      end
+      if flow and page.Plan then
+        VB.progress(page, money_text, flow)
+      else
+        Parts.with_snapshot(function()
+          VB.fill(page, S.Entries, Parts, Game.chains(), Game.info, DCT.money(), money_text, Texts.rack, flow)
+        end)
+      end
     end)
     if not ok then Log("zakładka: odświeżenie panelu zbiorczego nie wyszło: %s", tostring(e)) end
   else
     Stage("odświeżenie lista:start")
     local ok, e = pcall(function()
-      local rows = Plan.rows(Game.placed(), Game.chains(), Game.info, Parts.tokens)
-      for _, r in ipairs(rows) do
-        r.state = Game.rack_state(r.ref)   -- tryb, grupa i chipy problemów wiersza
-        -- licznik części do chipa „Brak części” (rejestr i tak jest skanowany dla tok/s)
-        pcall(function() r.parts_n = #(Parts.rack(r.ref).parts or {}) end)
-      end
-      Stage("odświeżenie lista:wiersze", #rows)
-      View.fill(page, rows, DCT.money(), Texts.rack)
+      Parts.with_snapshot(function()
+        local rows = Plan.rows(Game.placed(), Game.chains(), Game.info, Parts.tokens)
+        for _, r in ipairs(rows) do
+          r.state = Game.rack_state(r.ref)   -- tryb, grupa i chipy problemów wiersza
+          -- licznik części do chipa „Brak części” (rejestr i tak jest skanowany dla tok/s)
+          pcall(function() r.parts_n = #(Parts.rack(r.ref).parts or {}) end)
+        end
+        Stage("odświeżenie lista:wiersze", #rows)
+        View.fill(page, rows, DCT.money(), Texts.rack)
+      end)
     end)
     if not ok then Log("zakładka: odświeżenie listy nie wyszło: %s", tostring(e)) end
     Stage("odświeżenie lista:koniec")
   end
+  Slow("odświeżenie " .. S.Mode, started)
 end
 
 -- Pasek opisu: element pod kursorem (po krótkiej chwili, żeby nie migał przy ruchu), inaczej opis strony.
@@ -790,7 +831,7 @@ local last_hover_err = nil   -- dławienie logu hovera (jeden wpis na rodzaj bł
 local function Paint(page)
   local hot = nil
   for _, target in ipairs(page.Targets or {}) do
-    local over = Hovered(target.Widget or target.Root)
+    local over = target.Shown ~= false and Hovered(target.Widget or target.Root)
     if target.Paint then pcall(target.Paint, target, over) end
     if over and hot == nil and target.Tip ~= nil and target.Shown ~= false then hot = target end
   end
@@ -957,7 +998,7 @@ local function step_statuses()
   end
   -- Pojedynczy montaż (bez przebiegu): wynik jako powiadomienie i status w menu szafy.
   if S.Guide == nil then
-    local r = Parts.check()
+    local r = check_part()
     if r == "ok" then
       Game.invalidate_placed()
       S.Status = Texts.rack.mount_done(S.LastMount or "?", S.LastSlot)
@@ -985,7 +1026,7 @@ local function ClickTargets()
     if target.BoxAction and target.Box and Hovered(target.Box) then
       local ok, e = pcall(target.BoxAction, target)
       if not ok then Log("zakładka: klik pola nie wyszedł: %s", tostring(e)) end
-      Refresh()
+      if S.Page == page then View.redraw(page) end
       return true
     end
   end
@@ -994,7 +1035,10 @@ local function ClickTargets()
       and target.Widget and Hovered(target.Widget) then
       local ok, e = pcall(target.Action, target)
       if not ok then Log("zakładka: klik nie wyszedł: %s", tostring(e)) end
-      Refresh()
+      if S.Page == page and target.LocalAction then
+        if S.Mode == "list" then View.redraw(page)
+        elseif S.Mode == "rack" then VR.redraw_slot(page, true) end
+      end
       return true
     end
   end
@@ -1039,18 +1083,26 @@ function K.Tick()
     end
     return
   end
-  local ok, e = pcall(Ensure, console)
-  if not ok then
-    S.Shown = false
-    Log("zakładka: %s", tostring(e))
-    return
+  local now = Now()
+  local address = Try(function() return console:GetAddress() end)
+  if S.Console ~= address or not S.LastEnsure or now - S.LastEnsure >= EnsureSeconds then
+    local ok, e = pcall(Ensure, console)
+    if not ok then
+      S.Shown = false
+      Log("zakładka: %s", tostring(e))
+      return
+    end
+    S.LastEnsure = now
+    Slow("kontrola zakładki", now)
   end
   Stage("tick:ensure")
   S.Shown = S.Item ~= nil
   if click_requested then
     click_requested = false
     if S.Shown then
+      local started = Now()
       local okc, ec = pcall(K.Click)
+      Slow("klik " .. S.Mode, started)
       if not okc then Log("zakładka: klik nie wyszedł: %s", tostring(ec)) end
     end
     Stage("tick:klik")
@@ -1072,7 +1124,14 @@ function K.Tick()
   Stage("tick:nagłówek")
   if S.Page then Paint(S.Page) end
   Stage("tick:malowanie")
-  if Now() - S.Refresh >= RefreshSeconds then Refresh() end
+  if Now() - S.Refresh >= RefreshSeconds then
+    Refresh()
+  elseif S.Mode == "rack" and S.Page then
+    local started = Now()
+    local ok, err = pcall(VR.step_checks, S.Page)
+    if not ok then Log("sprawdzenie części: %s", tostring(err)) end
+    Slow("sprawdzenie części", started)
+  end
   Stage("tick:odświeżenie")
 end
 

@@ -1,11 +1,11 @@
 {
   "id": "modUpgradeAll",
   "name": "Upgrade All",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "CosCosCos",
-  "description": "An Upgrade All tab in the Agent Ops console (works on every console TV): a detailed list of racks and disk arrays, a per-rack equipment menu in the game's own visual style (mount, buy, sell or downgrade parts; power on/off; mode and group; rack upgrades), plus a bulk upgrade panel with prices and two buy windows. Shows each rack's power balance, missing power/air/network problems and part requirements (RAM, company level). Upgrades and purchases still use the game's own RPC and prices.",
+  "description": "An Upgrade All tab in the Agent Ops console (works on every console TV): a detailed list of racks and disk arrays, a per-rack equipment menu in the game's own visual style (mount, buy, sell or downgrade parts; power on/off; mode and group; rack upgrades), with bulk upgrades marked Coming soon. Shows each rack's power balance, missing power/air/network problems and part requirements (RAM, company level). Upgrades and purchases still use the game's own RPC and prices.",
   "descriptions": {
-    "pl": "Zakładka Upgrade All w konsoli Agent Ops (działa na każdym telewizorze): szczegółowa lista szaf rack i macierzy dyskowych, menu sprzętu pojedynczej szafy w stylistyce gry (montaż, kupno, sprzedaż lub zejście na tańszą część; zasilanie; tryb i grupa; ulepszenia szafy) oraz panel zbiorczy z cenami i dwoma oknami zakupu. Pokazuje bilans mocy szafy, chipy problemów (prąd/powietrze/sieć, brak projektu) i wymagania części (RAM, poziom firmy). Zakupy i ulepszenia robi gra, własnym RPC i za własne ceny."
+    "pl": "Zakładka Upgrade All w konsoli Agent Ops (działa na każdym telewizorze): szczegółowa lista szaf rack i macierzy dyskowych, menu sprzętu pojedynczej szafy w stylistyce gry (montaż, kupno, sprzedaż lub zejście na tańszą część; zasilanie; tryb i grupa; ulepszenia szafy) oraz przycisk ulepszeń zbiorczych oznaczony Coming soon. Pokazuje bilans mocy szafy, chipy problemów (prąd/powietrze/sieć, brak projektu) i wymagania części (RAM, poziom firmy). Zakupy i ulepszenia robi gra, własnym RPC i za własne ceny."
   },
   "min_modkit": "0.8.4",
   "multiplayer": "host_only",

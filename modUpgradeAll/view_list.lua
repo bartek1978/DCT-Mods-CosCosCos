@@ -91,6 +91,7 @@ function View.build(tree, t, style)
       page.Selected, page.SelectedEntry = self.Entry.id, self.Entry
       if page.OpenRack then page.OpenRack(self.Entry) end
     end
+    row.LocalAction = true
     row.BoxAction = function(self)
       if self.Entry and self.Entry.id ~= nil then
         page.Checked[self.Entry.id] = not page.Checked[self.Entry.id]
@@ -131,10 +132,17 @@ function View.build(tree, t, style)
     end })
   hrow(pager, page.Next.Root)
   hrow(pager, text(tree, "", 15, U.color("TextSubtle")), 0, true)
-  page.Bulk = U.button(tree, { kind = "Primary", label = t.upgrade_all, icon = U.glyph("up"), over = false,
-    fn = function() if page.OnBulk then page.OnBulk(View.selection(page)) end end })
-  page.Bulk.Tip = { title = t.upgrade_all, body = t.tip_bulk }
+  page.Bulk = U.button(tree, { kind = "Secondary", label = t.upgrade_all .. " - Coming soon",
+    icon = U.glyph("up"), over = false })
+  page.Bulk.Enabled = false
+  local warning = U.color("Warning")
+  page.Bulk.Fill = U.with_a(warning, 0.20)
+  page.Bulk:Paint(false)
+  U.tint(page.Bulk.Text, warning, page.Bulk.Cache, "coming_soon")
+  page.Bulk:SetIconColor(warning)
+  page.Bulk.Tip = { title = t.upgrade_all, body = "Coming soon" }
   hrow(pager, page.Bulk.Root)
+  page.Prev.LocalAction, page.Next.LocalAction = true, true
   for _, c in ipairs({ page.Prev, page.Next, page.Bulk }) do page.Targets[#page.Targets + 1] = c end
   vrow(main, pager, 10)
 
@@ -148,6 +156,7 @@ end
 function View.fill(page, rows, money, t_rack)
   local t, cache = page.T, page.Cache
   local inset = U.panel("Inset")
+  page.RowsData, page.Money, page.RackTexts = rows, money, t_rack
   page.Count = #rows
   if page.First > #rows then page.First = math.max(1, (math.ceil(#rows / View.ROWS) - 1) * View.ROWS + 1) end
   local modes = { rack = t.mode_rack, array = t.mode_array }
@@ -199,8 +208,10 @@ function View.fill(page, rows, money, t_rack)
         chip(5, e.parts_n ~= nil and e.parts_n == 0, t_rack.no_parts)
         chip(6, st.project ~= nil and st.project < 0, t_rack.no_project)
       end
+      row.Shown = true
       U.show(row.Root, true)
     else
+      row.Shown = false
       U.set(row.Name, row.Cache, "n", "")
       U.set(row.Detail, row.Cache, "d", i == 1 and t.empty or "")
       U.set(row.Tier.Text, row.Tier.Cache, "t", "")
@@ -221,7 +232,11 @@ function View.fill(page, rows, money, t_rack)
   U.set(page.StateChip.Text, page.StateChip.Cache, "s", status)
   page.Prev.Enabled = page.First > 1
   page.Next.Enabled = last < #rows
-  page.Bulk.Enabled = checked_n > 0
+  page.Bulk.Enabled = false
+end
+
+function View.redraw(page)
+  if page.RowsData then View.fill(page, page.RowsData, page.Money, page.RackTexts) end
 end
 
 -- Zaznaczone wiersze (do panelu zbiorczego).
