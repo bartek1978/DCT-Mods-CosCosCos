@@ -1,5 +1,13 @@
 # Changelog
 
+## Upgrade All 0.1.3
+
+Open the rack list on every tab entry. Show part specifications and prices alongside purchase restrictions. Improve tab handoff and retain the widget creation speedup with stock ModKit. Remove temporary performance instrumentation.
+
+## Difficulty & Earnings 0.3.18
+
+Fix slider hit detection and update difficulty presets to cover all numeric settings. Preserve original values when reapplying settings. Use unique widget names with stock ModKit to retain the menu speedup. Remove temporary performance instrumentation.
+
 ## Upgrade All 0.1.2
 - Temporarily disable the bulk upgrade button and mark it yellow with a Coming soon label in English and Polish.
 - Reduce complete rack and part registry scans, and reuse data for menu-only interactions.

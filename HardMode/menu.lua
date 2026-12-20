@@ -246,14 +246,29 @@ local PRESET_KEYS = {
 local PRESETS = {
   { values = { failure_rate = 0.5, repair_time = 0.75, build_cost = 0.75, part_cost = 0.75,
       refund = 1, delivery_time = 0.75, late_interest = 0.5, xp_gain = 1.5,
-      xp_required = 0.75, earnings = 1.5, cooling_cost = 0.85, power_cost = 0.85 } },
+      xp_required = 0.75, earnings = 1.5, cooling_cost = 0.85, power_cost = 0.85,
+      overload_mult = 0.75, idle_mult = 0.75, sudden_share = 0.5, warning_time = 1.5,
+      open_incidents = 0.75, startup_time = 0.75, grace_time = 1.5, quiet_time = 1.5,
+      penalty_rate = 0.75, cancel_fee = 0.75, completion_bonus = 1.25, rep_gain = 1.25,
+      rep_loss = 0.75, competitor_speed = 0.75, offer_frequency = 0.75, offer_expiry = 1.25,
+      loan_limits = 1.25, loan_fee = 0.75, loan_window = 1.5, early_rebate = 1, revenue_share = 0.75 } },
   {},
   { values = { failure_rate = 3, repair_time = 1.5, build_cost = 2, part_cost = 2,
       refund = 0.75, delivery_time = 2, late_interest = 2, xp_gain = 0.75,
-      xp_required = 1.5, earnings = 0.75, cooling_cost = 1.10, power_cost = 1.10 } },
+      xp_required = 1.5, earnings = 0.75, cooling_cost = 1.10, power_cost = 1.10,
+      overload_mult = 1.25, idle_mult = 1.25, sudden_share = 1, warning_time = 0.75,
+      open_incidents = 1.25, startup_time = 1.25, grace_time = 0.75, quiet_time = 0.75,
+      penalty_rate = 1.25, cancel_fee = 1.25, completion_bonus = 0.75, rep_gain = 0.75,
+      rep_loss = 1.25, competitor_speed = 1.25, offer_frequency = 1.25, offer_expiry = 0.75,
+      loan_limits = 0.75, loan_fee = 1.25, loan_window = 0.75, early_rebate = 0.75, revenue_share = 1 } },
   { values = { failure_rate = 5, repair_time = 2, build_cost = 3, part_cost = 3,
       refund = 0.5, delivery_time = 3, late_interest = 3, xp_gain = 0.5,
-      xp_required = 2, earnings = 0.5, cooling_cost = 1.20, power_cost = 1.20 } },
+      xp_required = 2, earnings = 0.5, cooling_cost = 1.20, power_cost = 1.20,
+      overload_mult = 1.5, idle_mult = 1.5, sudden_share = 1, warning_time = 0.5,
+      open_incidents = 1.5, startup_time = 1.5, grace_time = 0.5, quiet_time = 0.5,
+      penalty_rate = 1.5, cancel_fee = 1.5, completion_bonus = 0.5, rep_gain = 0.5,
+      rep_loss = 1.5, competitor_speed = 1.5, offer_frequency = 1.5, offer_expiry = 0.5,
+      loan_limits = 0.5, loan_fee = 1.5, loan_window = 0.5, early_rebate = 0.5, revenue_share = 1 } },
 }
 -- Krok per klucz: 1 dla przełączników (0/1), 0.25 dla suwaków — jak w mod.json.
 local STEPS = setmetatable({
@@ -376,6 +391,7 @@ local function q(v) return v and num(v) or "?" end
 local function game_value(spec, applied)
   local ok, now = pcall(function() return DCT.get(DCT.settings(spec[1]), spec[2]) end)
   if not ok or type(now) ~= "number" then return nil end
+  if applied == 0 then return nil end -- the original is supplied by SET_ORIGINALS
   return spec[3] and now * applied or now / applied
 end
 
@@ -515,13 +531,12 @@ local function set_index(sl, n)
 end
 local function index_of(sl) return position(sl.key, working[sl.key]) end
 
--- Czy ustawienia odpowiadają presetowi. Porównuję pozycje suwaków, bo preset może podać wartość
--- spoza siatki kroków (np. 1,10 przy kroku 0,25), a wtedy suwak stoi na najbliższej pozycji.
+-- Compare actual saved multipliers, including presets whose values are off the slider grid.
 local function preset_matches(index)
   local preset = PRESETS[index]
   for _, key in ipairs(PRESET_KEYS) do
     local v = preset.values and preset.values[key] or deps.DEFAULTS[key]
-    if position(key, working[key]) ~= position(key, v) then return false end
+    if math.abs(working[key] - v) > 0.000001 then return false end
   end
   return true
 end
@@ -672,7 +687,7 @@ local function add_setting(m, sliders, group, base, key, first)
   slot:SetPadding(pad(0, GEO.row_pad))
 
   sliders[#sliders + 1] = sl
-  m.rows[col] = sl -- wiersz kontenera: layout szuka po nim suwaka
+  m.rows[col:GetAddress()] = sl -- UE4SS may return a different Lua wrapper for the same widget
   sl.line, sl.col, sl.info, sl.label = head, col, info, label
   local last_value, last_info, last_multiplier, last_dirty
   m.controls[#m.controls + 1] = { update = function()
@@ -971,7 +986,7 @@ layout = function(p)
         if not alive(child) then break end
         local h = height_of(child)
         if not h then return nil, "brak wysokości wiersza sekcji" end
-        local sl = m.rows[child]
+        local sl = m.rows[child:GetAddress()]
         if sl then
           place(sl, y + yin)
           h = h + 2 * GEO.row_pad -- wypełnienie wiersza jest w gnieździe, poza pożądanym rozmiarem
@@ -1054,6 +1069,12 @@ local function handle_press()
     end
     if lay then
       p.lay = lay
+      if not p.slider_hitboxes_logged then
+        local count = 0
+        for _ in pairs(lay.sliders) do count = count + 1 end
+        p.slider_hitboxes_logged = true
+        DCT.log("PERF slider hitboxes: %d visible / %d total", count, #p.sliders)
+      end
       for _, sl in ipairs(p.sliders) do
         local n = sl:index_at(mx, my, false, lay.sliders[sl.key])
         if n then return start_drag(p, sl, n, "pozycja " .. tostring(mx) .. ", " .. tostring(my)) end
@@ -1127,7 +1148,7 @@ local function watch()
   if not in_menu_world() then
     ticks, offered = 0, false
     if cached_panel then discard_panel() end
-    return
+    return false
   end
   local exists, visible = dialog_state()
   if visible then
@@ -1143,22 +1164,47 @@ local function watch()
     if exists then seen_hidden = true end
     if panel then close_panel() end
   end
+  return true
+end
+
+-- Poza menu kontrola awaryjna co sekundę. Zdarzenie map_loaded przywraca
+-- szybki polling od razu; numer generacji unieważnia stary oczekujący timer.
+local watch_generation = 0
+local function schedule_watch(delay)
+  watch_generation = watch_generation + 1
+  local generation = watch_generation
+  local function poll()
+    if generation ~= watch_generation then return end
+    local in_menu = watch()
+    if generation == watch_generation then
+      DCT.after(in_menu and 150 or 1000, poll)
+    end
+  end
+  DCT.after(delay, poll)
 end
 
 function M.start(d)
   deps = d
-  -- Zdarzenia tylko zamykają panel od razu; czy jesteśmy w menu głównym, decyduje świat gry.
+  -- Zdarzenia przełączają rytm kontroli; rzeczywisty świat nadal decyduje o panelu.
   DCT.on("map_loaded", function(world)
     local name = "?"
     pcall(function() name = world:GetFullName() end)
-    if not name:find("L_MainMenu", 1, true) then discard_panel() end
+    if name:find("L_MainMenu", 1, true) then
+      schedule_watch(150)
+    else
+      discard_panel()
+      schedule_watch(1000)
+    end
   end)
-  DCT.on("game_ready", discard_panel)
+  DCT.on("game_ready", function()
+    discard_panel()
+    schedule_watch(1000)
+  end)
   -- Zdarzenia myszy na widgecie utworzonym z Luy nie odpalają się w tej grze (sprawdzone
   -- w grze 1.0.2), więc lewy przycisk idzie z podpięcia klawisza.
   local ok, e = pcall(DCT.key, "LEFT_MOUSE_BUTTON", on_key_press)
   if not ok then DCT.warn("menu: lewy przycisk myszy niepodpięty: %s", tostring(e)) end
-  DCT.every(150, watch)
+  schedule_watch(150)
   DCT.log("menu: czekam na okno „Rozpocznij grę” w menu głównym")
 end
 

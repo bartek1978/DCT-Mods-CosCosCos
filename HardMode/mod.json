@@ -1,7 +1,7 @@
 {
   "id": "HardMode",
   "name": "Difficulty & Earnings",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "author": "CosCosCos",
   "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product.",
   "min_modkit": "0.8.3",

@@ -1,5 +1,9 @@
 # Difficulty & Earnings changelog
 
+## Difficulty & Earnings 0.3.18
+
+Fix slider hit detection and update difficulty presets to cover all numeric settings. Preserve original values when reapplying settings. Use unique widget names with stock ModKit to retain the menu speedup. Remove temporary performance instrumentation.
+
 ## 0.3.17
 
 - Redesign the main-menu panel. Each setting is one row: label, slider and value on one line, the

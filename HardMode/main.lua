@@ -170,6 +170,27 @@ local OperatingCosts = require("operating_costs")
 local PROGRESSION = "/Game/DCT/Data/DA_DCT_Progression.DA_DCT_Progression"
 local XP_AWARDS = { "NewTypeLaunchXP", "XPPerDollar", "XPPerExpectedDollar", "XPPerTrainingToken" }
 
+-- Original values must be captured before the first registration. Untweak schedules
+-- a reapply, so immediately reading a CDO afterwards can still return the old multiplier.
+local originals = {}
+local function original_number(class, prop)
+  local key = class .. "." .. prop
+  if originals[key] == nil then originals[key] = setting_number(class, prop) end
+  return originals[key]
+end
+
+local SET_ORIGINALS = {
+  open_incidents = original_number("DCTBreakdownSettings", "MaxOpenIncidents"),
+  loan_window = original_number("DCTLoanSettings", "Plans[1].Minutes"),
+  loan_limits = original_number("DCTLoanSettings", "CreditLines[12]"),
+  sudden_share = original_number("DCTBreakdownSettings", "SuddenFailureShare"),
+  early_rebate = original_number("DCTLoanSettings", "EarlyRepayRebate"),
+  revenue_share = original_number("DCTLoanSettings", "MaxRevenueShare"),
+}
+original_number("DCTBreakdownSettings", "MaxOpenIncidentsCap")
+for i = 1, 3 do original_number("DCTLoanSettings", "Plans[" .. i .. "].Minutes") end
+for i = 1, 12 do original_number("DCTLoanSettings", "CreditLines[" .. i .. "]") end
+
 local function setting(raw, key)
   local lo, hi = LIMITS[key][1], LIMITS[key][2]
   local v = tonumber(raw[key])
@@ -276,11 +297,12 @@ local function register(reason)
   if cfg.repair_time ~= 1 then
     add({ target = "settings:DCTBreakdownSettings", mul = scaled(REPAIR_HOLDS, cfg.repair_time) })
   end
-  if cfg.build_cost ~= 1 then
-    add({ target = "asset:/Game/DCT/Data/DA_Build_*", mul = { Cost = cfg.build_cost } })
-  end
-  if cfg.refund ~= 1 then
-    add({ target = "asset:/Game/DCT/Data/DA_Build_*", mul = { RefundFraction = cfg.refund } })
+  -- Jeden wildcard = jeden skan wszystkich DataAssetów podczas reapply ModKitu.
+  local build_ops = {}
+  if cfg.build_cost ~= 1 then build_ops.Cost = cfg.build_cost end
+  if cfg.refund ~= 1 then build_ops.RefundFraction = cfg.refund end
+  if next(build_ops) ~= nil then
+    add({ target = "asset:/Game/DCT/Data/DA_Build_*", mul = build_ops })
   end
   if cfg.part_cost ~= 1 then
     add({ target = "asset:/Game/DCT/Hardware/Parts/DA_Part_*", mul = { Cost = cfg.part_cost } })
@@ -311,8 +333,8 @@ local function register(reason)
   -- MaxOpenIncidents/Cap to IntProperty: SET absolutny z runtime-odczytanego oryginału,
   -- bo mul zostawiłby ułamki. Cap po zmianie nie może zejść poniżej Max.
   if cfg.open_incidents ~= 1 then
-    local orig = setting_number("DCTBreakdownSettings", "MaxOpenIncidents")
-    local orig_cap = setting_number("DCTBreakdownSettings", "MaxOpenIncidentsCap")
+    local orig = original_number("DCTBreakdownSettings", "MaxOpenIncidents")
+    local orig_cap = original_number("DCTBreakdownSettings", "MaxOpenIncidentsCap")
     if orig and orig_cap then
       local max_v = math.floor(orig * cfg.open_incidents + 0.5)
       local cap_v = math.floor(orig_cap * cfg.open_incidents + 0.5)
@@ -352,7 +374,7 @@ local function register(reason)
   if cfg.loan_window ~= 1 then
     local ops, missing = {}, false
     for i = 1, 3 do
-      local o = setting_number("DCTLoanSettings", "Plans[" .. i .. "].Minutes")
+      local o = original_number("DCTLoanSettings", "Plans[" .. i .. "].Minutes")
       if o then ops["Plans[" .. i .. "].Minutes"] = math.floor(o * cfg.loan_window + 0.5)
       else missing = true end
     end
@@ -362,7 +384,7 @@ local function register(reason)
   if cfg.loan_limits ~= 1 then
     local ops, missing = {}, false
     for i = 1, 12 do
-      local o = setting_number("DCTLoanSettings", "CreditLines[" .. i .. "]")
+      local o = original_number("DCTLoanSettings", "CreditLines[" .. i .. "]")
       if o then ops["CreditLines[" .. i .. "]"] = math.floor(o * cfg.loan_limits + 0.5)
       else missing = true end
     end
@@ -415,15 +437,6 @@ end
 
 register("start")
 
--- Oryginalne wartości pól z SET absolutnym (IntProperty), odczytane zanim jakikolwiek
--- tweak zdążył je zaokrąglić. Menu pokazuje je jako „w grze” zamiast odzyskiwać
--- przez dzielenie już zaokrąglonej liczby live/f (to zniekształcało bazę).
-local SET_ORIGINALS = {
-  open_incidents = setting_number("DCTBreakdownSettings", "MaxOpenIncidents"),
-  loan_window = setting_number("DCTLoanSettings", "Plans[1].Minutes"),
-  loan_limits = setting_number("DCTLoanSettings", "CreditLines[12]"),
-}
-
 DCT.on("game_ready", function()
   local cfg = read_config()
   tweak_catalog_prices(cfg.part_cost)
@@ -437,6 +450,7 @@ end)
 
 -- Panel w menu głównym. Jego awaria nie może wyłączyć współczynników.
 local ok, e = pcall(function()
+  require("fast_widgets").install(DCT, "HardMode")
   local menu = require("menu")
   menu.start({
     DEFAULTS = DEFAULTS, LIMITS = LIMITS, read_config = read_config,

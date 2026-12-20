@@ -34,15 +34,6 @@ local function Try(fn) local ok, r = pcall(fn) if ok then return r end return ni
 local function Hovered(w) return valid(w) and Try(function() return w:IsHovered() end) == true end
 local function Now() return os.clock() end
 local function Log(fmt, ...) DCT.log(fmt, ...) end
-local slow_logged = {}
-local function Slow(label, started)
-  local now = Now()
-  local elapsed = (now - started) * 1000
-  if elapsed >= 25 and (slow_logged[label] == nil or now - slow_logged[label] >= 5) then
-    slow_logged[label] = now
-    Log("wydajność: %s %.0f ms", label, elapsed)
-  end
-end
 
 -- Powód odmowy (klucz z parts/game.lua) jako tekst interfejsu. TYLKO napisy: tablice tekstów
 -- mieszają napisy z funkcjami (guide_timeout itd.), sklejenie funkcji z napisem wywala tick.
@@ -609,7 +600,6 @@ function start_guided(items)
 end
 
 local function BuildPage(console)
-  local started = Now()
   local holder, w, tree, canvas, style = scaffold(console)
   local page
   if S.Mode == "rack" and S.Entry then
@@ -625,7 +615,6 @@ local function BuildPage(console)
   end
   page.Widget, page.Address = w, Try(function() return w:GetAddress() end)
   page.RootWidget = finish_page(console, holder, w, tree, canvas, page.Root)
-  Slow("budowa strony " .. S.Mode, started)
   return page
 end
 
@@ -676,7 +665,7 @@ local function SwapHeader(header)
         pcall(function() stand:SetText(real:GetText()) end)
         header[field] = stand
         if Try(function() return header[field]:GetAddress() end) == Try(function() return stand:GetAddress() end) then
-          swap[field] = { Real = real, Stand = stand }
+          swap[field] = { Real = real, Stand = stand, StandAddress = stand:GetAddress() }
         end
       end)
       if not ok or not swap[field] then pcall(function() header[field] = real end) end
@@ -687,7 +676,8 @@ end
 
 local function UnswapHeader(header, swap)
   for field, pair in pairs(swap or {}) do
-    if valid(header) and valid(pair.Real) then
+    local current = valid(header) and Try(function() return header[field]:GetAddress() end)
+    if current == pair.StandAddress and valid(pair.Real) then
       pcall(function() header[field] = pair.Real end)
       local text = valid(pair.Stand) and Try(function() return pair.Stand:GetText():ToString() end) or nil
       if text then pcall(function() pair.Real:SetText(FText(text)) end) end
@@ -742,6 +732,37 @@ local function ShowOurHeader(header)
   end
 end
 
+-- Only the tab that currently owns the header may touch its saved widgets.
+local function HeaderOwned(console)
+  local header = Try(function() return console.Header end)
+  if not valid(header) then return false end
+  for field, pair in pairs(S.HeaderSwap or {}) do
+    if Try(function() return header[field]:GetAddress() end) ~= pair.StandAddress then return false end
+  end
+  return true
+end
+
+local function ForeignHeader(console)
+  local header = Try(function() return console.Header end)
+  if not valid(header) then return false end
+  local current = Try(function() return header.TitleText:GetAddress() end)
+  local real = Try(function() return header.TitleBox:GetContent():GetAddress() end)
+  local ours = S.HeaderSwap and S.HeaderSwap.TitleText and S.HeaderSwap.TitleText.StandAddress
+  return current ~= nil and real ~= nil and current ~= real and current ~= ours
+end
+
+-- Resolve the currently attached widget by address from live UI, not from stale Lua references.
+local function AttachedPage(console, page)
+  if not page or not valid(console) then return nil end
+  local holder = Try(function() return console.Pages:GetParent() end)
+  if not valid(holder) then return nil end
+  for i = 0, (Try(function() return holder:GetChildrenCount() end) or 0) - 1 do
+    local child = Try(function() return holder:GetChildAt(i) end)
+    if valid(child) and Try(function() return child:GetAddress() end) == page.Address then return child end
+  end
+  return nil
+end
+
 local function KeepHeader(console)
   local header = Try(function() return console.Header end)
   if not valid(header) then return end
@@ -764,7 +785,6 @@ function Refresh()
   local page = S.Page
   if page == nil then return end
   S.Refresh = Now()
-  local started = S.Refresh
   local money_text = Texts.console.yours(DCT.money())
   if S.Mode == "rack" and S.Entry then
     Stage("odświeżenie szafa:start")
@@ -821,7 +841,6 @@ function Refresh()
     if not ok then Log("zakładka: odświeżenie listy nie wyszło: %s", tostring(e)) end
     Stage("odświeżenie lista:koniec")
   end
-  Slow("odświeżenie " .. S.Mode, started)
 end
 
 -- Pasek opisu: element pod kursorem (po krótkiej chwili, żeby nie migał przy ruchu), inaczej opis strony.
@@ -861,16 +880,27 @@ end
 
 local function Activate(console)
   if S.Active then return end
-  Stage("aktywacja:start")
-  if S.Page == nil then
-    local ok, page = pcall(BuildPage, console)
-    if not ok then
-      Log("zakładka: strona się nie zbudowała: %s", tostring(page))
-      S.BuildFailedAt = Now()
-      return
-    end
-    S.Page = page
+  if type(DCT.release_agent_ops_others) == "function" then
+    local ok, released = pcall(DCT.release_agent_ops_others)
+    if not ok or released == false then return end
   end
+  if ForeignHeader(console) then
+    Log("zakładka: inny mod nadal posiada nagłówek Agent Ops")
+    return
+  end
+  Stage("aktywacja:start")
+  -- Entering this tab always starts at the rack list, including after a handoff.
+  local attached = AttachedPage(console, S.Page)
+  if attached then pcall(function() attached:RemoveFromParent() end) end
+  S.Page, S.Mode, S.Entry, S.Entries, S.Status = nil, "list", nil, nil, nil
+  S.SellArmed, S.LastPaint = nil, nil
+  local ok, page = pcall(BuildPage, console)
+  if not ok then
+    Log("zakładka: strona się nie zbudowała: %s", tostring(page))
+    S.BuildFailedAt = Now()
+    return
+  end
+  S.Page = page
   Stage("aktywacja:strona zbudowana")
   local info = RailInfo(console)
   Stage("aktywacja:rail przeczytany", info and #info.Items or 0)
@@ -911,12 +941,17 @@ end
 Deactivate = function(console, game_moved)
   local saved = S.Saved
   S.Active, S.Saved = false, nil
-  if S.Page then
-    pcall(function() S.Page.RootWidget:SetVisibility(1) end)
-    pcall(function() S.Page.Widget:RemoveFromParent() end)
-    S.Page = nil
-  end
+  local foreign = ForeignHeader(console) or not HeaderOwned(console)
+  local attached = AttachedPage(console, S.Page)
+  S.Page = nil
+  if attached then pcall(function() attached:RemoveFromParent() end) end
   SetItemSelected(false)
+  if foreign then
+    -- Another tab has already taken over. Its header and native-page visibility are its responsibility.
+    S.HeaderSwap = nil
+    Log("zakładka: oddano konsolę po przejęciu nagłówka")
+    return
+  end
   if saved == nil or not valid(console) then return end
   pcall(function() console.Pages:SetVisibility(saved.PagesVisibility) end)
   local moved = game_moved or Try(function() return console:GetPage() end) ~= saved.Page
@@ -941,6 +976,9 @@ local function Ensure(console)
     S.Console = address
     pcall(RepairHeader, Try(function() return console.Header end))
   end
+  if not S.Active and not ForeignHeader(console) then
+    pcall(RepairHeader, Try(function() return console.Header end))
+  end
   local info, why = RailInfo(console)
   if info == nil then error(why) end
   local ours = nil
@@ -959,7 +997,7 @@ local function Ensure(console)
         pcall(function() child:RemoveFromParent() end)
       end
     end
-    if S.Page and #Prefixed(holder, "Page_") == 0 then
+    if S.Page and not AttachedPage(console, S.Page) then
       if S.Active then Deactivate(console, true) end
       S.Page = nil
     end
@@ -1022,7 +1060,7 @@ end
 local function ClickTargets()
   local page = S.Page
   if page == nil then return false end
-  for _, target in ipairs(page.Targets or {}) do
+  for index, target in ipairs(page.Targets or {}) do
     if target.BoxAction and target.Box and Hovered(target.Box) then
       local ok, e = pcall(target.BoxAction, target)
       if not ok then Log("zakładka: klik pola nie wyszedł: %s", tostring(e)) end
@@ -1030,7 +1068,7 @@ local function ClickTargets()
       return true
     end
   end
-  for _, target in ipairs(page.Targets or {}) do
+  for index, target in ipairs(page.Targets or {}) do
     if target.Action and (target.Shown ~= false) and (target.Enabled ~= false)
       and target.Widget and Hovered(target.Widget) then
       local ok, e = pcall(target.Action, target)
@@ -1051,16 +1089,41 @@ function K.Click()
   if console == nil then return false end
   if Hovered(S.Item.Button) or Hovered(S.Item.Root) then
     Stage("klik:nasza zakładka")
-    if not S.Active then Activate(console) end
+    if not S.Active then
+      Activate(console)
+    elseif S.Mode ~= "list" then
+      SetMode("list", nil)
+    end
     return true
   end
   if not S.Active then return false end
+  if not HeaderOwned(console) or ForeignHeader(console) or not AttachedPage(console, S.Page) then
+    Deactivate(console, true)
+    return false
+  end
   -- Inna zakładka raila: oddajemy konsolę grze.
   local info = RailInfo(console)
   for _, item in ipairs(info and info.Items or {}) do
     if valid(item) and (Hovered(Try(function() return item.Button end)) or Hovered(item)) then
       Deactivate(console, false)
       return false
+    end
+  end
+  if info and valid(info.Group) then
+    -- Custom tabs are children of the rail, but do not occur in rail.Items.
+    local native = {}
+    for _, item in ipairs(info.Items or {}) do
+      local address = Try(function() return item:GetAddress() end)
+      if address then native[address] = true end
+    end
+    for i = 0, (Try(function() return info.Group:GetChildrenCount() end) or 0) - 1 do
+      local child = Try(function() return info.Group:GetChildAt(i) end)
+      local address = valid(child) and Try(function() return child:GetAddress() end)
+      local visibility = address and Try(function() return child:GetVisibility() end)
+      if address and address ~= S.Item.Address and not native[address] and (visibility == 0 or visibility == 4) and Hovered(child) then
+        Deactivate(console, false)
+        return false
+      end
     end
   end
   if ClickTargets() then return true end
@@ -1077,10 +1140,15 @@ function K.Tick()
   local console, any = FindConsole()
   if console == nil then
     S.Shown = false
+    click_requested = false
     if S.Active then
       if valid(any) and Try(function() return any:GetAddress() end) == S.Console then Deactivate(any, false)
-      else S.Active, S.Saved = false, nil end
+      else S.Active, S.Saved, S.Page, S.HeaderSwap = false, nil, nil, nil end
     end
+    return
+  end
+  if S.Active and (not HeaderOwned(console) or ForeignHeader(console) or not AttachedPage(console, S.Page)) then
+    Deactivate(console, true)
     return
   end
   local now = Now()
@@ -1093,16 +1161,13 @@ function K.Tick()
       return
     end
     S.LastEnsure = now
-    Slow("kontrola zakładki", now)
   end
   Stage("tick:ensure")
   S.Shown = S.Item ~= nil
   if click_requested then
     click_requested = false
     if S.Shown then
-      local started = Now()
       local okc, ec = pcall(K.Click)
-      Slow("klik " .. S.Mode, started)
       if not okc then Log("zakładka: klik nie wyszedł: %s", tostring(ec)) end
     end
     Stage("tick:klik")
@@ -1122,17 +1187,27 @@ function K.Tick()
   Stage("tick:pages widoczne")
   KeepHeader(console)
   Stage("tick:nagłówek")
-  if S.Page then Paint(S.Page) end
+  if S.Page and (not S.LastPaint or now - S.LastPaint >= 0.075) then
+    S.LastPaint = now
+    Paint(S.Page)
+  end
   Stage("tick:malowanie")
   if Now() - S.Refresh >= RefreshSeconds then
     Refresh()
   elseif S.Mode == "rack" and S.Page then
-    local started = Now()
     local ok, err = pcall(VR.step_checks, S.Page)
     if not ok then Log("sprawdzenie części: %s", tostring(err)) end
-    Slow("sprawdzenie części", started)
   end
   Stage("tick:odświeżenie")
+end
+
+function K.release_agent_ops()
+  if not S.Active then return true end
+  local console = FindConsole()
+  if not valid(console) or Try(function() return console:GetAddress() end) ~= S.Console then return false end
+  Deactivate(console, false)
+  Log("zakładka: przekazano Agent Ops do innego moda")
+  return true
 end
 
 function K.IsShowing() return S.Active end

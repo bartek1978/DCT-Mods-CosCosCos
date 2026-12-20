@@ -4,13 +4,15 @@
 -- części montażem prowadzonym przez natywne menu szafy (parts.lua). Klik: globalny klawisz
 -- lewego przycisku myszy ustawia flagę; tick sprawdza IsHovered celów.
 
+require("fast_widgets").install(DCT, "modUpgradeAll")
+
 local Game = require("game")
 local Parts = require("parts")
 local Plan = require("plan")
 local Texts = require("texts")
 local Console = require("console")
 
-local VERSION = "0.1.2"
+local VERSION = "0.1.3"
 local DEFAULTS = { lang = "en", trace = false }
 local cfg = DCT.config(DEFAULTS)
 
@@ -19,6 +21,7 @@ Console.set_trace(cfg.trace == true)
 
 -- Interfejs testowy dla sond (DCT.import("modUpgradeAll")).
 DCT.export({
+  release_agent_ops = Console.release_agent_ops,
   mount = function(rack, def) return Parts.mount(rack, def) end,
   mount_state = function() return Parts.degraded, Parts.degrade_reason, Parts.last_status end,
   rack = function(ref) return Parts.rack(ref) end,

@@ -337,6 +337,13 @@ function VR.redraw_slot(page, deferred)
         and (tostring(p.gpu_limit or "?") .. " GPU")
         or t.param(p.size or 0, t.unit[p.category] or ""))
       Uset(row.Tier.Text, row.Tier.Cache, "t", p.rank and t.tier_badge(p.rank) or "")
+      -- Hardware specifications remain useful even if installation is locked or rejected.
+      local watts = tonumber(p.watts)
+      local detail = (p.name or p.id or "?") .. " · " .. t.param(p.size or 0, t.unit[p.category] or "")
+        .. (watts and watts > 0 and (" · " .. fmt_w(watts) .. " W") or "")
+        .. (p.category == "cpu" and p.gpu_limit ~= nil and (" · " .. t.gpu_limit(p.gpu_limit)) or "")
+        .. (p.category == "gpu" and p.ram ~= nil and (" · " .. t.ram_req(p.ram)) or "")
+        .. " · " .. price
       local function validate_card()
         local need = parts.level_lock and parts.level_lock(p.def) or nil
         local ok_v, reason = true, nil
@@ -345,32 +352,26 @@ function VR.redraw_slot(page, deferred)
         row.Enabled = row.Buy.Enabled
         Uset(row.Buy.Text, row.Buy.Cache, "buy", need ~= nil and t.lock_chip(need) or price)
         row.Buy:SetIcon(U.glyph(need ~= nil and "lock" or "plus"))
+        row.TipText = detail
         if need ~= nil then
           row.Buy:SetIconColor(U.color("Warning"))
-            row.TipText = t.needs_level(need)
-        end
-        if need == nil then
-          row.TipText = (p.name or p.id or "?") .. " · " .. t.param(p.size or 0, t.unit[p.category] or "")
-            .. (p.watts ~= nil and p.watts > 0 and (" · " .. fmt_w(p.watts) .. " W") or "")
-            .. (p.category == "cpu" and p.gpu_limit ~= nil and (" · " .. t.gpu_limit(p.gpu_limit)) or "")
-            .. (p.category == "gpu" and p.ram ~= nil and (" · " .. t.ram_req(p.ram)) or "")
-            .. " · " .. price
-            .. (ok_v == false and (" · " .. tostring(reason)) or "") .. " · " .. t.tip_swap
-        end
-        if need == nil then
+          row.TipText = row.TipText .. " · " .. t.needs_level(need)
+        else
           if ok_v == false then
             row.Buy:SetIconColor(U.color("Warning"))
-            row.TipText = tostring(reason) .. " · " .. t.tip_swap
+            row.TipText = row.TipText .. " · " .. tostring(reason)
           elseif raw < 0 then
             -- wymiana na tańszą: nie „+0 $”, tylko ile odzyskasz (jak „+$600” w menu gry)
             Uset(row.Buy.Text, row.Buy.Cache, "buy", "+" .. fmt_w(-raw) .. " $")
             row.Buy:SetIcon(U.glyph("down"))
             row.Buy:SetIconColor(U.color("Success"))
-            row.TipText = (row.TipText or "") .. " · " .. t.refund_hint
+            row.TipText = row.TipText .. " · " .. t.refund_hint
           else
             row.Buy:SetIconColor(U.button_style("Secondary").text)
           end
+          row.TipText = row.TipText .. " · " .. t.tip_swap
         end
+        row.Buy.TipText = row.TipText
       end
       if deferred then
         -- Podczas zmiany slotu od razu pokaż kartę, ale zakup odblokuj po sprawdzeniu.
@@ -379,7 +380,8 @@ function VR.redraw_slot(page, deferred)
           row.Enabled, row.Buy.Enabled = false, false
           Uset(row.Buy.Text, row.Buy.Cache, "buy", price)
           row.Buy:SetIcon(U.glyph("plus"))
-          row.TipText = price
+          row.TipText = detail
+          row.Buy.TipText = detail
         end
         page.PendingChecks[#page.PendingChecks + 1] = validate_card
       else
@@ -390,6 +392,7 @@ function VR.redraw_slot(page, deferred)
       row.Shown, row.Buy.Shown = false, false
       row.Part, row.Slot, row.Rack = nil, nil, nil
       row.Buy.Part = nil
+      row.TipText, row.Buy.TipText = nil, nil
       row.Enabled, row.Buy.Enabled = false, false
       Ushow(row.Root, false)
     end
@@ -516,8 +519,8 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   if upg and upg.locked ~= nil then
     -- ulepszenie szafy zablokowane poziomem firmy (jak „Wymaga poziomu N (Pre-Seed)” w menu gry)
     page.UpgradeRack.Enabled = false
-    page.UpgradeRack.TipTitle = t.needs_level(upg.locked)
-    page.UpgradeRack.TipText = t.level_locked(upg.locked)
+    page.UpgradeRack.TipTitle = t.upgrade(upg.tier, upg.cost)
+    page.UpgradeRack.TipText = t.tip_upgrade(upg.tier, upg.name, upg.cost) .. " · " .. t.needs_level(upg.locked)
     Uset(page.UpgradeRack.Text, page.UpgradeRack.Cache, "upg", t.needs_level(upg.locked))
     page.UpgradeRack:SetIcon(U.glyph("lock"))
     page.UpgradeRack:SetIconColor(U.color("Warning"))
