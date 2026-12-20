@@ -29,6 +29,11 @@ DCT.export({
   check_upgrade = function(token) return Game:check(token) end,
 })
 
+-- Cooperative tab handoff using the stock ModKit event bus.
+DCT.on("agent_ops:release", function(requester)
+  if requester ~= DCT.mod.id then Console.release_agent_ops() end
+end)
+
 -- Globalny lewy przycisk myszy: jedyny wzorzec kliku (OnClicked nie da się podpiąć).
 local ok_key, e_key = pcall(DCT.key, "LEFT_MOUSE_BUTTON", nil, function() Console.request() end)
 if not ok_key then DCT.warn("lewy przycisk myszy: %s", tostring(e_key)) end

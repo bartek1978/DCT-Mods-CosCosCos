@@ -378,39 +378,6 @@ local function rack_count(rack, category, exclude)
   return n
 end
 
--- Zdalny montaż (2026-12-19): część montowana w szafie wymaga podchodzenia. Menu szafy da się
--- otworzyć zdalnie (ClientOpenRackService), więc o „bycia przy szafie” decyduje odległość pionka
--- od szafy; menu otwarte obok szafy przechodzi, otwarte zza hali — nie. Ustawienia czyta main.lua
--- z configu moda (block_remote_mount, remote_mount_distance) przez M.set_remote.
-local remote = { enabled = true, distance = 600 }
-
-local REMOTE_TEXT = {
-  en = "Remote mounting is blocked — walk to the rack (BuildLimit)",
-  pl = "Zdalny montaż jest zablokowany — podejdź do szafy (BuildLimit)",
-}
-
-function M.set_remote(enabled, distance)
-  remote.enabled = enabled ~= false
-  if type(distance) == "number" and distance > 0 then remote.distance = distance end
-end
-
-local function position_of(obj)
-  local ok, l = pcall(function() return obj:K2_GetActorLocation() end)
-  if ok and type(l) == "table" and type(l.X) == "number" then return l end
-  return nil
-end
-
--- Odległość pionka gracza od szafy w cm; nil, gdy nie da się zmierzyć (wtedy bez weta).
-local function player_distance(rack)
-  local pc = DCT.player()
-  local pawn = pc and pc.Pawn
-  if not (pawn and DCT.valid(pawn) and rack and DCT.valid(rack)) then return nil end
-  local a, b = position_of(pawn), position_of(rack)
-  if not (a and b) then return nil end
-  local dx, dy, dz = a.X - b.X, a.Y - b.Y, a.Z - b.Z
-  return math.sqrt(dx * dx + dy * dy + dz * dz)
-end
-
 -- Rdzeń decyzji dla części: snap to punkt przyczepienia (slot szafy albo nil), rack_hint to
 -- szafa, gdy wołający zna ją bez snapa (zlecenie z zewnątrz). Nil = dozwolone.
 local function decide(snap, def, rack_hint)
@@ -429,21 +396,6 @@ local function decide(snap, def, rack_hint)
   local rule, category = deps.rule(), info.category
   local replaced = snap and occupant_of(snap) or nil
   local rack = (snap and owner_of(snap)) or rack_hint
-
-  -- 0. Zdalny montaż: gracz musi stać przy szafie. Odległość nieczytelna = bez weta
-  -- (mod nigdy nie blokuje, gdy nie ma pewności — wzór reszty pliku).
-  if rack and remote.enabled then
-    local d = player_distance(rack)
-    if d ~= nil and d > remote.distance then
-      refusals = refusals + 1
-      local text = REMOTE_TEXT[deps.lang()] or REMOTE_TEXT.en
-      if last_reason[text] ~= true then
-        last_reason[text] = true
-        DCT.log("odmowa (zdalny montaż): %s — odległość %d cm > %d cm", text, d, remote.distance)
-      end
-      return text
-    end
-  end
 
   local fresh = ensure_counts() -- części w szafie mod poznaje po aktorach z rejestru
 

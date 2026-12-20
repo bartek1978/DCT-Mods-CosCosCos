@@ -1,7 +1,7 @@
 {
   "id": "BuildLimit",
   "name": "Level-Based Build Limits",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "author": "CosCosCos",
   "description": "Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels.",
   "descriptions": {
@@ -333,32 +333,6 @@
           "label": "Polski"
         }
       ]
-    },
-    {
-      "key": "block_remote_mount",
-      "type": "bool",
-      "default": true,
-      "label": {
-        "en": "Block remote part mounting",
-        "pl": "Blokuj zdalny montaż części"
-      },
-      "help": {
-        "en": "Parts can only be installed while the character stands near the rack (within the distance below). Also blocks rack menus opened remotely.",
-        "pl": "Części można montować tylko, gdy postać stoi blisko szafy (w granicach odległości poniżej). Blokuje też menu szaf otwierane zdalnie."
-      }
-    },
-    {
-      "key": "remote_mount_distance",
-      "type": "number",
-      "default": 600,
-      "label": {
-        "en": "Rack proximity distance (cm)",
-        "pl": "Odległość od szafy (cm)"
-      },
-      "help": {
-        "en": "Maximum distance between the character and the rack for installing parts.",
-        "pl": "Maksymalna odległość między postacią a szafą przy montażu części."
-      }
     }
   ]
 }

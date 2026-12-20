@@ -84,7 +84,7 @@ function Plan.exchanges(entries, parts)
     for _, part in ipairs(rack.parts or {}) do
       local tgt = Plan.next_part(parts, part.category, part)
       if tgt and tgt.rank ~= nil
-        and (entry.tier == nil or tgt.rank <= entry.tier)
+        and (entry.tier == nil or ((tgt.category == "drive" or tgt.category == "ctrl") and (tgt.tier or tgt.rank) or tgt.rank) <= entry.tier)
         and (tgt.unlock == nil or lvl == nil or lvl >= tgt.unlock) then
         out[#out + 1] = {
           entry = entry, part = part, target = tgt, category = part.category,

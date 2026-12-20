@@ -4,6 +4,7 @@
 -- do zbiorczego ulepszenia; przycisk otwiera panel zbiorczy (view_bulk).
 
 local U = require("ui")(DCT)
+local Infrastructure = require("infrastructure")
 
 local View = {}
 
@@ -72,7 +73,8 @@ function View.build(tree, t, style)
     row.Chips = {}
     local chl = U.new("HorizontalBox", tree, "lch")
     for j, spec in ipairs({ { "bolt", "Danger" }, { "air", "Danger" }, { "net", "Danger" },
-      { "bolt", "Warning" }, { "warn", "Warning" }, { "project", "TextSubtle" } }) do
+      { "bolt", "Warning" }, { "warn", "Warning" }, { "project", "TextSubtle" },
+      { "water", "Danger" }, { "drain", "Danger" } }) do
       local c = U.chip(tree, { variant = "status", label = "", icon = U.glyph(spec[1]),
         color = U.color(spec[2]) })
       row.Chips[j] = c
@@ -176,10 +178,14 @@ function View.fill(page, rows, money, t_rack)
       local kind = modes[e.mode] or tostring(e.mode)
       U.set(row.Name, row.Cache, "n", e.name)
       U.set(U.content(row.Icon), row.Cache, "ic", U.glyph(e.mode == "array" and "array" or "rack"))
-      U.set(row.Tier.Text, row.Tier.Cache, "t", t.tier_badge(e.tier or "?"))
+      U.set(row.Tier.Text, row.Tier.Cache, "t", t.tier_badge(e.tier or "?", e.mode))
       local group = e.group ~= nil and e.group ~= "" and (" · " .. tostring(e.group)) or ""
       U.set(row.Detail, row.Cache, "d", kind .. group)
-      U.set(row.Tokens.Text, row.Tokens.Cache, "k", e.tokens ~= nil and (t.number(e.tokens) .. " tok/s") or t.tokens_none)
+      local metric = e.tokens ~= nil and (t.number(e.tokens) .. " tok/s") or t.tokens_none
+      if e.mode == "array" and e.storage ~= nil and t_rack then
+        metric = t.number(e.storage) .. " " .. t_rack.storage_unit
+      end
+      U.set(row.Tokens.Text, row.Tokens.Cache, "k", metric)
       if t_rack and row.Group then
         local st = e.state or {}
         U.set(row.Group.Text, row.Group.Cache, "g", t_rack.group_short(st.group))
@@ -188,6 +194,7 @@ function View.fill(page, rows, money, t_rack)
         U.set(row.Mode.Text, row.Mode.Cache, "m", t_rack.mode_short(st.mode))
       end
       row.TipText = e.name .. " · " .. kind .. group .. (e.tokens ~= nil and (" · " .. t.number(e.tokens) .. " tok/s") or "")
+        .. (e.mode == "array" and e.storage ~= nil and t_rack and (" · " .. metric) or "")
         .. " · " .. t.tip_row
       -- Te same problemy, co w szczegółach szafy (stan doklejany w console.Refresh).
       if t_rack and row.Chips then
@@ -200,13 +207,16 @@ function View.fill(page, rows, money, t_rack)
         end
         chip(1, st.power_src == "None" or (tf ~= nil and (tf.power or 1) < 1 and st.power_src == nil),
           t_rack.infra_power)
-        chip(2, st.cool_src == "None" or (tf ~= nil and (tf.cool or 1) < 1), t_rack.infra_air)
+        local air, water, drain = Infrastructure.cooling_issues(e, st)
+        chip(2, air, t_rack.infra_air)
+        chip(7, water, t_rack.infra_water)
+        chip(8, drain, t_rack.infra_drain)
         chip(3, st.data_src == "None" or st.outage == true or (tf ~= nil and (tf.net or 1) < 1),
           t_rack.infra_net)
         chip(4, st.power_src ~= nil and st.power_src ~= "None" and tf ~= nil and (tf.power or 1) < 1,
           t_rack.power_low)
         chip(5, e.parts_n ~= nil and e.parts_n == 0, t_rack.no_parts)
-        chip(6, st.project ~= nil and st.project < 0, t_rack.no_project)
+        chip(6, e.mode ~= "array" and st.project ~= nil and st.project < 0, t_rack.no_project)
       end
       row.Shown = true
       U.show(row.Root, true)

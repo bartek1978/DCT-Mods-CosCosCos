@@ -30,8 +30,6 @@ end
 local function apply_limits(reason)
   local cfg = DCT.config({ lang = "en" })
   lang_code = cfg.lang == "pl" and "pl" or "en"
-  -- Zdalny montaż: domyślnie zablokowany, odległość czytana z configu (settings launchera).
-  game.set_remote(cfg.block_remote_mount ~= false, tonumber(cfg.remote_mount_distance) or 600)
   rule = limits.build(cfg, read_limits(), DCT.warn)
   game.begin() -- nowe reguły: klasyfikacja definicji i licznik od zera
   local level, top = game.levels()

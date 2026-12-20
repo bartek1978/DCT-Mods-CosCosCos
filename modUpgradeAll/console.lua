@@ -41,6 +41,8 @@ local function Why(reason)
   local r = tostring(reason)
   local n = r:match("^level_locked:(%d+)$")   -- blokada poziomu: pełny napis z numerem
   if n then return Texts.rack.needs_level(tonumber(n)) end
+  n = r:match("^storage_tier:(%d+)$")
+  if n then return Texts.rack.storage_tier(tonumber(n)) end
   local v = Texts and Texts.rack and Texts.rack[r]
   if type(v) ~= "string" then v = Texts and Texts.reason and Texts.reason[r] end
   return type(v) == "string" and v or r
@@ -449,20 +451,20 @@ local function wire_rack_page(page, entry)
   page.OnBack = function() SetMode("list", nil) end
   -- Akcje natywnego menu szafy przez RPC gry (game.lua).
   page.OnPower = function()
-    local st = Game.rack_state(entry.ref)
+    local st = Game.rack_state(entry.ref, entry)
     local ok, why = Game.set_power(entry.ref, not (st.power == true))
     S.Status = ok and Texts.rack.action_sent(Texts.rack.power_on(not (st.power == true))) or Why(why)
     S.Refresh = -1000
   end
   page.OnMode = function(dir)
-    local st = Game.rack_state(entry.ref)
+    local st = Game.rack_state(entry.ref, entry)
     local want = math.max(0, (tonumber(st.mode) or 0) + (dir or 1))
     local ok, why = Game.set_mode(entry.ref, want)
     S.Status = ok and Texts.rack.action_sent(Texts.rack.mode(want)) or Why(why)
     S.Refresh = -1000
   end
   page.OnGroup = function(dir)
-    local st = Game.rack_state(entry.ref)
+    local st = Game.rack_state(entry.ref, entry)
     local want = math.max(0, (tonumber(st.group) or 0) + (dir or 1))
     local ok, why = Game.set_group(entry.ref, want)
     S.Status = ok and Texts.rack.action_sent(Texts.rack.group(want)) or Why(why)
@@ -802,7 +804,7 @@ function Refresh()
       local upg = upgrade_info(S.Entry)
       VR.fill(page, rack, slots, S.Entry, Parts, upg and
         { tier = upg.tier, cost = upg.cost, name = upg.name, locked = upg.locked } or nil,
-        money_text, S.Status, Game.rack_state(S.Entry.ref), S.SellArmed == true, true)
+        money_text, S.Status, Game.rack_state(S.Entry.ref, S.Entry), S.SellArmed == true, true)
     end)
     if not ok then Log("zakładka: odświeżenie menu szafy nie wyszło: %s", tostring(e)) end
     Stage("odświeżenie szafa:koniec")
@@ -830,9 +832,13 @@ function Refresh()
       Parts.with_snapshot(function()
         local rows = Plan.rows(Game.placed(), Game.chains(), Game.info, Parts.tokens)
         for _, r in ipairs(rows) do
-          r.state = Game.rack_state(r.ref)   -- tryb, grupa i chipy problemów wiersza
+          r.state = Game.rack_state(r.ref, r)   -- tryb, grupa i chipy problemów wiersza
           -- licznik części do chipa „Brak części” (rejestr i tak jest skanowany dla tok/s)
-          pcall(function() r.parts_n = #(Parts.rack(r.ref).parts or {}) end)
+          pcall(function()
+            local rack = Parts.rack(r.ref)
+            r.parts_n = #(rack.parts or {})
+            if r.mode == "array" then r.storage = Parts.storage_capacity(rack) end
+          end)
         end
         Stage("odświeżenie lista:wiersze", #rows)
         View.fill(page, rows, DCT.money(), Texts.rack)
@@ -880,6 +886,11 @@ end
 
 local function Activate(console)
   if S.Active then return end
+  -- Standard ModKit event bus: other participating tabs release their own UI
+  -- before this tab takes the header, even without the optional ModKit patch.
+  if type(DCT.emit) == "function" then
+    DCT.emit("agent_ops:release", DCT.mod.id)
+  end
   if type(DCT.release_agent_ops_others) == "function" then
     local ok, released = pcall(DCT.release_agent_ops_others)
     if not ok or released == false then return end

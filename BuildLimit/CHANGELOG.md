@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.14
+
+- Removed the remote part-mounting block added in 0.2.13: the settings `block_remote_mount`
+  and `remote_mount_distance` and the pawn-to-rack distance check are gone.
+
 ## 0.2.13
 
 - Guard against the empty-slot null-pointer wrapper found by UpgradeAll (2026-12-18): an empty

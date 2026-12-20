@@ -9,6 +9,7 @@
 -- poza zasięgiem ręki i czy po ulepszeniu zostaje ten sam aktor. Obie niewiadome są logowane przy pierwszym użyciu.
 
 local Core = require("core")
+local Infrastructure = require("infrastructure")
 
 local Game = {}
 
@@ -538,7 +539,7 @@ function Game.set_group(ref, group)
 end
 
 -- Bieżący stan szafy do etykiet przycisków: { power = bool, mode = n, group = n } + infrastruktura.
-function Game.rack_state(ref)
+function Game.rack_state(ref, entry)
   local st = {}
   -- valid() PRZED dotknięciem aktora: pcall nie chroni przed AV na martwej referencji
   -- (awaria 2026-12-19 ~22:50, AV read 0xffff…, tuż po wejściu na listę).
@@ -561,6 +562,28 @@ function Game.rack_state(ref)
   st.power_src = src_name("GetPowerSource")
   st.cool_src = src_name("GetCoolingSource")
   st.data_src = src_name("GetDataSource")
+  if Infrastructure.cooling_kind(entry) == "liquid" then
+    -- LoopLines is the native water/drain connection state, also used by DistributorGroups.
+    st.water_connected, st.drain_connected = false, false
+    pcall(function()
+      local lines = ref.LoopLines
+      if not valid(lines) then return end
+      local states = lines.States
+      if not states then return end
+      local n = type(states) == "table" and #states or states:GetArrayNum()
+      if type(states) == "table" and type(states.GetArrayNum) == "function" then n = states:GetArrayNum() end
+      for i = 1, n do
+        pcall(function()
+          local state = states[i]
+          if not state then return end
+          local kind = tonumber(state.Kind)
+          if not kind and state.Kind ~= nil then kind = tonumber(state.Kind:get()) end
+          if kind == 3 then st.water_connected = valid(state.Source)
+          elseif kind == 4 then st.drain_connected = valid(state.Source) end
+        end)
+      end
+    end)
+  end
   pcall(function() st.outage = ref:HasNetworkOutage() == true end)
   pcall(function() st.project = tonumber(ref:GetAssignedProjectId()) end)
   pcall(function()

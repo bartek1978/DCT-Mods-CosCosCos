@@ -1,5 +1,9 @@
 # Difficulty & Earnings changelog
 
+## Difficulty & Earnings 0.3.19
+
+- Fix Agent Ops net-income tooltip: scale product revenue only, preserving the game conversion for AI Platform and mining income that already use scaled game prices.
+
 ## Difficulty & Earnings 0.3.18
 
 Fix slider hit detection and update difficulty presets to cover all numeric settings. Preserve original values when reapplying settings. Use unique widget names with stock ModKit to retain the menu speedup. Remove temporary performance instrumentation.

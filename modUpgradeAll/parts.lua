@@ -31,11 +31,11 @@ Parts.GUIDE_TIMEOUT = 45      -- sekundy na efekt montażu (rejestr gry po pozyc
 Parts.DIRECT_TIMEOUT = 8      -- sekundy na odpowiedź gry na wysłane zapytanie (potem: nie wykonano)
 Parts.SWAP_DELAY = 700       -- ms między usunięciem starej części a montażem nowej (replikacja slotu)
 
-Parts.CATEGORY_OF = { [0] = "cpu", [1] = "psu", [2] = "gpu", [3] = "ram" }
-Parts.METRIC = { cpu = "MaxGpus", gpu = "TokensPerSecond", ram = "RamGB", psu = "PsuCapacityWatts" }
-Parts.UNIT = { cpu = "GPU", gpu = "tok/s", ram = "GB", psu = "W" }
-Parts.CATEGORIES = { "cpu", "gpu", "ram", "psu" }
-Parts.SLOT_LABEL = { gpu = "GPU", ram = "RAM", psu = "PSU", cpu = "CPU" }
+Parts.CATEGORY_OF = { [0] = "cpu", [1] = "psu", [2] = "gpu", [3] = "ram", [4] = "drive", [5] = "ctrl" }
+Parts.METRIC = { cpu = "MaxGpus", gpu = "TokensPerSecond", ram = "RamGB", psu = "PsuCapacityWatts", drive = "StorageTokens", ctrl = "FaultTolerance" }
+Parts.UNIT = { cpu = "GPU", gpu = "tok/s", ram = "GB", psu = "W", drive = "tokens", ctrl = "drives" }
+Parts.CATEGORIES = { "cpu", "gpu", "ram", "psu", "drive", "ctrl" }
+Parts.SLOT_LABEL = { gpu = "GPU", ram = "RAM", psu = "PSU", cpu = "CPU", drive = "Drive", ctrl = "Controller" }
 
 local snapshot = nil
 local guide = nil               -- pozycja prowadzona: { rack, def, def_id, name, count_before, asked, deadline }
@@ -158,11 +158,13 @@ local function index()
         local watts = tonumber(field(row, "PowerWatts"))
         local gpu_limit = tonumber(field(row, "MaxGpus"))
         -- Wymóg RAM GPU: nie ma osobnego pola, siedzi w opisie definicji („… wymaga 16 GB RAM”).
-        local ram = nil
-        pcall(function() ram = tonumber(text_of(def.Description, ""):match("(%d+)%s*GB%s*RAM")) end)
+        local ram = tonumber(field(row, "RamNeedGB"))
+        if ram == 0 then ram = nil end
+        if ram == nil then pcall(function() ram = tonumber(text_of(def.Description, ""):match("(%d+)%s*GB%s*RAM")) end) end
         by_def[addr] = { def = def, id = id, category = category, size = size, cost = cost, name = name,
           watts = watts, gpu_limit = (category == "cpu") and gpu_limit or nil,
-          ram = (category == "gpu") and ram or nil, rank = nil }
+          ram = (category == "gpu") and ram or nil, rank = nil,
+          tier = tonumber(field(row, "Tier")), rebuild = tonumber(field(row, "RebuildSeconds")) }
         if type(size) == "number" then
           local list = sizes[category] or {}
           local seen = false
@@ -293,7 +295,8 @@ function Parts.rack(ref)
       if info then
         out.parts[#out.parts + 1] = {
           actor = part.actor, def_id = Parts.def_id(part.name), name = info.name or part.name,
-          category = info.category, size = info.size, rank = info.rank,
+          category = info.category, size = info.size, rank = info.rank, tier = info.tier,
+          rebuild = info.rebuild,
           watts = info.watts, gpu_limit = info.gpu_limit, ram = info.ram,
           paid = part.paid, pos = p,
         }
@@ -335,6 +338,14 @@ function Parts.price(cost, paid)
 end
 
 -- Tok/s szafy: suma rozmiarów części o miarze TokensPerSecond. Nil, gdy 0 — lista pokazuje „-”.
+function Parts.storage_capacity(rack)
+  local capacity = 0
+  for _, part in ipairs(rack.parts or {}) do
+    if part.category == "drive" then capacity = capacity + (tonumber(part.size) or 0) end
+  end
+  return capacity
+end
+
 function Parts.tokens(ref)
   local sum = 0
   local rack = Parts.rack(ref)
@@ -353,10 +364,13 @@ end
 -- Zajętość: Occupant czytany Z FILTREM (pusty slot to opakowany pusty wskaźnik — wzór BuildLimit;
 -- pcall nie chroni), a części z rejestru trafiają do slotów po POZYCJI (K2_GetComponentLocation).
 
-local CAT_ORDER = { gpu = 1, ram = 2, cpu = 3, psu = 4 }
+local CAT_ORDER = { gpu = 1, ram = 2, cpu = 3, psu = 4, drive = 5, ctrl = 6 }
 
 local function slot_category(token)
   local t = token:lower()
+  if t:find("controller", 1, true) or t:find("ctrl", 1, true) then return "ctrl" end
+  if t:find("drive", 1, true) or t:find("disk", 1, true) or t:find("sled", 1, true)
+    or t:find("bay", 1, true) or t:find("storage", 1, true) then return "drive" end
   if t:find("gpu", 1, true) then return "gpu" end
   if t:find("ram", 1, true) then return "ram" end
   if t:find("cpu", 1, true) then return "cpu" end
@@ -365,7 +379,7 @@ local function slot_category(token)
 end
 
 function Parts.slot_label(s)
-  if s.category == "gpu" or s.category == "ram" then
+  if s.category == "gpu" or s.category == "ram" or s.category == "drive" then
     return (Parts.SLOT_LABEL[s.category] or s.category:upper()) .. " " .. tostring(s.index or "?")
   end
   if s.category then return Parts.SLOT_LABEL[s.category] or s.category:upper() end
@@ -429,7 +443,8 @@ function Parts.slots(ref)
   table.sort(pairs3, function(a, b) return a.d < b.d end)
   local used_s, used_p = {}, {}
   for _, pr in ipairs(pairs3) do
-    if not used_s[pr.si] and not used_p[pr.pi] and pr.d <= Parts.SLOT_RADIUS * Parts.SLOT_RADIUS then
+    if not used_s[pr.si] and not used_p[pr.pi] and pr.d <= Parts.SLOT_RADIUS * Parts.SLOT_RADIUS
+      and (out[pr.si].category == nil or out[pr.si].category == unassigned[pr.pi].category) then
       used_s[pr.si], used_p[pr.pi] = true, true
       out[pr.si].part = unassigned[pr.pi]
     end
@@ -442,6 +457,22 @@ end
 -- Pyta BuildLimit.can_mount_part (DCT.import, api.lua:250-252). Zwraca true albo false i tekst powodu.
 -- Brak BuildLimit albo brak can_mount_part: bez weta, bez błędu.
 function Parts.veto(rack, def, slot)
+  local info = Parts.info(def)
+  if info and (info.category == "drive" or info.category == "ctrl") then
+    local class = try(function() return rack:GetClass():GetFName():ToString() end)
+    local tier = class and tonumber(class:match("StorageRackS(%d+)")) or nil
+    if not tier then tier = try(function() return tonumber(rack:GetRackTier()) end) end
+    if not tier or tier < 1 then
+      local placed = rack_entry(rack)
+      local name = placed and short(placed.Definition)
+      tier = name and tonumber(name:match("StorageRackS(%d+)")) or nil
+    end
+    if info.tier and tier and info.tier > tier then return false, "storage_tier:" .. info.tier end
+    if valid(slot) then
+      local name = try(function() return slot:GetFName():ToString() end)
+      if name and slot_category(name) ~= info.category then return false, "storage_slot" end
+    end
+  end
   local ok, bl = pcall(DCT.import, "BuildLimit")
   if not ok or type(bl) ~= "table" then return true end
   local fn = bl.can_mount_part
@@ -480,6 +511,31 @@ local function slot_transform(slot_point)
   return t
 end
 
+local function with_remote_reach(fn)
+  local saved = {}
+  for _, setting in ipairs({
+    { "DCTBuildActionSettings", "LookReach" },
+    { "/Script/BaquBuild.Default__BaquBuildSettings", "MaxBuildDistance" },
+    { "/Script/BaquBuild.Default__BaquBuildSettings", "ServerDistanceTolerance" },
+    { "/Script/BaquBuild.Default__BaquBuildSettings", "MaxTraceDistance" },
+  }) do
+    local object = setting[1] == "DCTBuildActionSettings" and DCT.settings(setting[1]) or DCT.object(setting[1])
+    if valid(object) then
+      local value = try(function() return object[setting[2]] end)
+      if type(value) == "number" then
+        local ok = pcall(function() object[setting[2]] = 10000000 end)
+        if ok then saved[#saved + 1] = { object, setting[2], value } end
+      end
+    end
+  end
+  local ok, err = pcall(fn)
+  for i = #saved, 1, -1 do
+    local entry = saved[i]
+    pcall(function() entry[1][entry[2]] = entry[3] end)
+  end
+  return ok, err
+end
+
 local function player_builder()
   local pc = DCT.player()
   if not valid(pc) then return nil end
@@ -501,7 +557,7 @@ function Parts.place(rack, def, slot_point)
   if not builder then return nil, "nogame" end
   local t = slot_transform(slot_point)
   if not t then return nil, "noslot" end
-  local ok, e = pcall(function() builder:ServerRequestPlace(def, t, 2, slot_point, nil, 0) end)
+  local ok, e = with_remote_reach(function() builder:ServerRequestPlace(def, t, 2, slot_point, nil, 0) end)
   if not ok then
     DCT.warn("montaż bezpośredni: %s", tostring(e))
     return nil, "error"
@@ -535,7 +591,7 @@ function Parts.remove(actor)
   local builder = player_builder()
   if not builder then return nil, "nogame" end
   if not valid(actor) then return nil, "gone" end
-  local ok, e = pcall(function() builder:ServerRequestRemove(actor) end)
+  local ok, e = with_remote_reach(function() builder:ServerRequestRemove(actor) end)
   if not ok then
     DCT.warn("usunięcie części: %s", tostring(e))
     return nil, "error"

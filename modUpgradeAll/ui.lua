@@ -64,7 +64,7 @@ local function make(D)
 
   -- Ikony gry: znaki prywatnego obszaru fontu F_DCT_Icons (odczytane z arkusza glifów 2026-12-19).
   U.GLYPH = {
-    cpu = 0xE322, gpu = 0xE30D, ram = 0xE8EC, psu = 0xE1A3, array = 0xE875, rack = 0xE1A1,
+    cpu = 0xE322, gpu = 0xE30D, ram = 0xE8EC, psu = 0xE1A3, drive = 0xE875, ctrl = 0xE322, water = 0xEFD8, drain = 0xEFD8, array = 0xE875, rack = 0xE1A1,
     power = 0xE8AC, bolt = 0xEA0B, money = 0xE850, pencil = 0xE3C9, lock = 0xE897, unlock = 0xE898,
     plus = 0xE145, up = 0xE5D8, left = 0xE5CB, right = 0xE5CC, close = 0xE5CD, check = 0xE5CA,
     warn = 0xE002, alert = 0xE000, air = 0xEFD8, net = 0xEB2F, project = 0xEB9B, info = 0xE88E,

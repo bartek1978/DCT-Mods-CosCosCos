@@ -1,5 +1,17 @@
 # Changelog
 
+## Upgrade All 0.1.4
+
+Fix a fatal packaging flaw: the release zip was missing `infrastructure.lua`, which `game.lua`, `view_list.lua` and `view_rack.lua` require, so the 0.1.3 package could not load. Also mount parts through an in-menu reach window: build-distance settings are raised only for the moment the mounting request is sent, so the game no longer refuses legitimate installs.
+
+## Difficulty & Earnings 0.3.19
+
+Fix Agent Ops net-income tooltip: scale product revenue only, preserving the game conversion for AI Platform and mining income. Rework the new-device grace period texts (English and Polish). The 0.3.17/0.3.18 packages were missing `patches/project-earnings.json`; 0.3.19 ships it.
+
+## Level-Based Build Limits 0.2.14
+
+Remove the remote part-mounting block introduced in 0.2.13 (settings `block_remote_mount` and `remote_mount_distance` are gone).
+
 ## Upgrade All 0.1.3
 
 Open the rack list on every tab entry. Show part specifications and prices alongside purchase restrictions. Improve tab handoff and retain the widget creation speedup with stock ModKit. Remove temporary performance instrumentation.

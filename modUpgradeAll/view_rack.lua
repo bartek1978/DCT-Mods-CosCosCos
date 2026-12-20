@@ -6,6 +6,7 @@
 -- Hooki ustawia console.lua: page.OnBack/OnPower/OnMode/OnGroup/OnSell/OnBuyNew/OnUpgradeRack.
 
 local U = require("ui")(DCT)
+local Infrastructure = require("infrastructure")
 
 local VR = {}
 
@@ -76,6 +77,12 @@ function VR.build(tree, t, style)
   page.InfraAir = U.chip(tree, { variant = "status", label = "", icon = U.glyph("air"), color = U.color("Danger") })
   target(page.InfraAir, { title = t.infra_air, body = t.tip_infra_air })
   hrow(chips, page.InfraAir.Root, 8)
+  page.InfraWater = U.chip(tree, { variant = "status", label = "", icon = U.glyph("water"), color = U.color("Danger") })
+  target(page.InfraWater, { title = t.infra_water, body = t.tip_infra_water })
+  hrow(chips, page.InfraWater.Root, 8)
+  page.InfraDrain = U.chip(tree, { variant = "status", label = "", icon = U.glyph("drain"), color = U.color("Danger") })
+  target(page.InfraDrain, { title = t.infra_drain, body = t.tip_infra_drain })
+  hrow(chips, page.InfraDrain.Root, 8)
   page.InfraNet = U.chip(tree, { variant = "status", label = "", icon = U.glyph("net"), color = U.color("Danger") })
   target(page.InfraNet, { title = t.infra_net, body = t.tip_infra_net })
   hrow(chips, page.InfraNet.Root, 8)
@@ -336,13 +343,14 @@ function VR.redraw_slot(page, deferred)
       Uset(row.Chip.Text, row.Chip.Cache, "v", p.category == "cpu"
         and (tostring(p.gpu_limit or "?") .. " GPU")
         or t.param(p.size or 0, t.unit[p.category] or ""))
-      Uset(row.Tier.Text, row.Tier.Cache, "t", p.rank and t.tier_badge(p.rank) or "")
+      Uset(row.Tier.Text, row.Tier.Cache, "t", (p.tier or p.rank) and t.tier_badge(p.tier or p.rank) or "")
       -- Hardware specifications remain useful even if installation is locked or rejected.
       local watts = tonumber(p.watts)
       local detail = (p.name or p.id or "?") .. " · " .. t.param(p.size or 0, t.unit[p.category] or "")
         .. (watts and watts > 0 and (" · " .. fmt_w(watts) .. " W") or "")
         .. (p.category == "cpu" and p.gpu_limit ~= nil and (" · " .. t.gpu_limit(p.gpu_limit)) or "")
         .. (p.category == "gpu" and p.ram ~= nil and (" · " .. t.ram_req(p.ram)) or "")
+        .. (p.category == "ctrl" and p.rebuild and p.rebuild > 0 and (" · " .. t.rebuild_time(p.rebuild)) or "")
         .. " · " .. price
       local function validate_card()
         local need = parts.level_lock and parts.level_lock(p.def) or nil
@@ -359,7 +367,10 @@ function VR.redraw_slot(page, deferred)
         else
           if ok_v == false then
             row.Buy:SetIconColor(U.color("Warning"))
-            row.TipText = row.TipText .. " · " .. tostring(reason)
+            local storage_tier = tostring(reason):match("^storage_tier:(%d+)$")
+            local explanation = storage_tier and t.storage_tier(storage_tier)
+              or (reason == "storage_slot" and t.storage_slot) or tostring(reason)
+            row.TipText = row.TipText .. " · " .. explanation
           elseif raw < 0 then
             -- wymiana na tańszą: nie „+0 $”, tylko ile odzyskasz (jak „+$600” w menu gry)
             Uset(row.Buy.Text, row.Buy.Cache, "buy", "+" .. fmt_w(-raw) .. " $")
@@ -417,7 +428,7 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   rack = rack or { ref = entry and entry.ref or nil, tier = nil, parts = {} }   -- szafa nieczytelna: nie wywalamy ticka
 
   Uset(page.Title, cache, "title", entry.name)
-  Uset(page.Tier.Text, page.Tier.Cache, "tier", t.tier_badge(rack.tier ~= nil and rack.tier or "?"))
+  Uset(page.Tier.Text, page.Tier.Cache, "tier", t.tier_badge(entry.mode == "array" and entry.tier or (rack.tier ~= nil and rack.tier or entry.tier or "?"), entry.mode))
   page.Powered = state ~= nil and state.power == true
   page.StatPower.Powered = page.Powered
   page.StatPower:SetColor(page.Powered and U.color("Warning") or U.color("TextMuted"))
@@ -471,11 +482,14 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
     page.PowerChip.Cache.pw = nil   -- ukryty: test offline czyta cache
   end
   infra_chip(page.InfraPower, false, t.infra_power, U.color("Danger"))   -- scalony z chipem zasilania wyżej
-  infra_chip(page.InfraAir, infra.cool_src == "None" or (tf ~= nil and (tf.cool or 1) < 1), t.infra_air, U.color("Danger"))
+  local air, water, drain = Infrastructure.cooling_issues(entry, infra)
+  infra_chip(page.InfraAir, air, t.infra_air, U.color("Danger"))
+  infra_chip(page.InfraWater, water, t.infra_water, U.color("Danger"))
+  infra_chip(page.InfraDrain, drain, t.infra_drain, U.color("Danger"))
   infra_chip(page.InfraNet, infra.data_src == "None" or infra.outage == true
     or (tf ~= nil and (tf.net or 1) < 1), t.infra_net, U.color("Danger"))
   infra_chip(page.NoParts, #(rack.parts or {}) == 0, t.no_parts, U.color("Warning"))
-  infra_chip(page.NoProject, infra.project ~= nil and infra.project < 0, t.no_project, U.color("TextSubtle"))
+  infra_chip(page.NoProject, entry.mode ~= "array" and infra.project ~= nil and infra.project < 0, t.no_project, U.color("TextSubtle"))
   Uset(page.Sell.Text, page.Sell.Cache, "sell", sell_armed and t.sell_confirm or t.sell)
   local money_value = tostring(money_text or ""):match("(%d[%d%s]*)%s*%$") or tostring(money_text or "")
   Uset(page.StatMoney.Value, page.StatMoney.Cache, "v", (money_value:gsub("%s+$", "")))
@@ -506,7 +520,20 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   local tokens = nil
   if entry and entry.tokens ~= nil then tokens = entry.tokens
   elseif parts.tokens and rack.ref ~= nil then tokens = parts.tokens(rack.ref) end
-  Uset(page.StatPerf.Value, page.StatPerf.Cache, "v", t.number(tokens))
+  if entry.mode == "array" then
+    local capacity = parts.storage_capacity and parts.storage_capacity(rack) or 0
+    Uset(page.StatPerf.Label, page.StatPerf.Cache, "label", t.storage_capacity)
+    Uset(page.StatPerf.Unit, page.StatPerf.Cache, "unit", t.storage_unit)
+    Uset(page.StatPerf.Value, page.StatPerf.Cache, "v", t.number(capacity))
+    page.StatPerf.Tip = { title = t.storage_capacity, body = t.storage_capacity }
+    Uset(page.KindIcon, cache, "kind", U.glyph("array"))
+  else
+    Uset(page.StatPerf.Label, page.StatPerf.Cache, "label", t.stat_perf)
+    Uset(page.StatPerf.Unit, page.StatPerf.Cache, "unit", "tok/s")
+    Uset(page.StatPerf.Value, page.StatPerf.Cache, "v", t.number(tokens))
+    page.StatPerf.Tip = { title = t.stat_perf, body = t.tip_perf }
+    Uset(page.KindIcon, cache, "kind", U.glyph("rack"))
+  end
   slots = slots or {}
   local used = 0
   for _, s in ipairs(slots) do if s.part ~= nil then used = used + 1 end end
@@ -519,16 +546,16 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   if upg and upg.locked ~= nil then
     -- ulepszenie szafy zablokowane poziomem firmy (jak „Wymaga poziomu N (Pre-Seed)” w menu gry)
     page.UpgradeRack.Enabled = false
-    page.UpgradeRack.TipTitle = t.upgrade(upg.tier, upg.cost)
+    page.UpgradeRack.TipTitle = t.upgrade(upg.tier, upg.cost, entry.mode)
     page.UpgradeRack.TipText = t.tip_upgrade(upg.tier, upg.name, upg.cost) .. " · " .. t.needs_level(upg.locked)
     Uset(page.UpgradeRack.Text, page.UpgradeRack.Cache, "upg", t.needs_level(upg.locked))
     page.UpgradeRack:SetIcon(U.glyph("lock"))
     page.UpgradeRack:SetIconColor(U.color("Warning"))
   elseif upg then
     page.UpgradeRack.Enabled = true
-    page.UpgradeRack.TipTitle = t.upgrade(upg.tier, upg.cost)
+    page.UpgradeRack.TipTitle = t.upgrade(upg.tier, upg.cost, entry.mode)
     page.UpgradeRack.TipText = t.tip_upgrade(upg.tier, upg.name, upg.cost)
-    Uset(page.UpgradeRack.Text, page.UpgradeRack.Cache, "upg", t.upgrade(upg.tier, upg.cost))
+    Uset(page.UpgradeRack.Text, page.UpgradeRack.Cache, "upg", t.upgrade(upg.tier, upg.cost, entry.mode))
     page.UpgradeRack:SetIcon(U.glyph("up"))
     page.UpgradeRack:SetIconColor(U.button_style("Primary").text)
   else

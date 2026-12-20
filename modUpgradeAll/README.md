@@ -14,7 +14,7 @@ własne ceny — mod niczego nie zmienia w ekonomii.
   wydajność oraz chipy problemów — te same, co w szczegółach szafy: **Zasilanie**,
   **Powietrze**, **Sieć** (czerwone), **Zasilacz przeciążony**, **Brak części**,
   **Brak projektu**.
-- Zaznaczanie wielu szaf. Przycisk **Ulepsz wszystko - Coming soon** jest żółty i nieaktywny.
+- Zaznaczanie wielu szaf i przycisk **Ulepsz wszystko** (panel zbiorczy).
 
 ### Menu szafy
 - Nagłówek w stylu gry: plakietka szczebla, chipy problemów, zasilanie ON/OFF, sprzedaż szafy.
@@ -32,7 +32,7 @@ własne ceny — mod niczego nie zmienia w ekonomii.
   - **Sprzedaj część** — wyjęcie zamontowanej części z pełnym zwrotem ceny.
 - Ulepszenie szafy do następnego szczebla (z ceną; kłódka, gdy wymaga wyższego poziomu firmy).
 
-### Panel zbiorczy (Coming soon)
+### Panel zbiorczy (Ulepsz wszystko)
 - Pełny plan: wymiany części, dokupienia w puste sloty i ulepszenia szaf, z cenami.
 - Ranking po zysku na dolara i dwa okna zakupu: **Wszystko** oraz **Na ile stać**.
 - Pusty plan mówi dlaczego (wyższe części wymagają wyższego szczebla szafy lub poziomu firmy).
