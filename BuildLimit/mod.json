@@ -1,7 +1,7 @@
 {
   "id": "BuildLimit",
   "name": "Level-Based Build Limits",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "CosCosCos",
   "description": "Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. Requirements: game 1.0.3+; community DCT ModKit (UE4SS, 0.8.4+) installed — the data files load without it, but every feature needs UE4SS + DCT ModKit; allow the mod's code changes when the game asks. Mod page and updates: github.com/bartek1978/DCT-Mods-CosCosCos. Tested only on the vanilla version of the game. Install and update this mod from GitHub (github.com/bartek1978/DCT-Mods-CosCosCos) — the GitHub version is the base; don't mix it with copies from ModRack Launcher.",
   "descriptions": {
@@ -14,7 +14,7 @@
     "QoL",
     "Systems"
   ],
-  "min_modkit": "0.8.3",
+  "min_modkit": "0.8.4",
   "enabled": true,
   "multiplayer": "host_only",
   "settings": [

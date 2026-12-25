@@ -6,7 +6,7 @@
 -- to opakowany pusty wskaźnik; moduły bez czytelnych pozycji). Pewne źródło: REJESTR GRY
 -- (BaquBuildManager.Placed: Actor + Definition + PaidCost każdej postawionej rzeczy —
 -- części DA_Part_* są w rejestrze, potwierdzone dumpem i logiem "postawione:").
--- Część szafy rozpoznawana po POZYCJI aktora: w promieniu 100 cm od środka szafy.
+-- Część szafy rozpoznawana po POZYCJI aktora: w promieniu Parts.RADIUS (50 cm) od środka szafy.
 --
 -- ServerRequestPlace NIE jest wywoływany: serwer odrzuca montaż z Lua poza sesją interfejsu
 -- („Wymaga pasującego slotu” / „Brak punktu zaczepu”), a bez ważnego InSource wywala grę
@@ -100,6 +100,8 @@ function Parts.reset()
   guide = nil
   snapshot = nil
   Parts.last_status = nil
+  Parts.last_error = nil
+  Parts.degraded = nil
 end
 Parts.reset()
 
@@ -741,8 +743,7 @@ function Parts.check()
   if res == "timeout" then
     guide = nil
     Parts.last_status = g.direct and "place_timeout" or "guide_timeout"
-    Parts.last_error = g.phase == "swap" and "remove_refused" or Parts.last_status
-    Parts.last_error = Parts.last_status
+    Parts.last_error = g.phase == "swap" and "remove_refused" or "timeout"
     DCT.log("montaż: timeout (%s, %s)", g.def_id, g.direct and "bezpośredni" or "prowadzony")
     return "timeout"
   end

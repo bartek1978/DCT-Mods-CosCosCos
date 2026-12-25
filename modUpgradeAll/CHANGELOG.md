@@ -1,3 +1,18 @@
+## 1.0.3
+
+- Mount timeouts now report a real, localized reason ("the game refused to remove the old part" for swaps, "no answer from the game" otherwise) instead of a raw status key like "place_timeout".
+- Localized the sell-part error messages ("no part in the slot" / "bad reference") into texts.lua so they follow the chosen language.
+- The rack GROUP stepper now wraps only within groups A–F (1–6) and cannot go past 6.
+- The bulk plan list shows "First 12 of N items" on the count chip when the plan has more rows than fit the list.
+- Placed-item registration skips entries whose actor address is unreadable (with a log warning) instead of erroring out.
+- Removed a leftover developer note from the Polish level-locked message.
+- The "Upgrade all - Coming soon" button label and tooltip now come from texts.lua (Polish: "wkrótce").
+- The sell-part button refund now uses thousands-separated money formatting like other prices.
+- The disk-array capacity stat card got its own tooltip text instead of repeating the title.
+- Balance stat cards are formatted from the number where one is available, so a negative balance keeps its sign.
+- A single tick error no longer disarms the console polling loop; the error is logged and polling continues.
+- Parts.reset() now also clears last_error and the degraded flag.
+
 ## 1.0.2
 
 - Reworked the Agent Ops tab: game-style tab bar with F_DCT_Icons glyphs and clearer EN/PL labels.

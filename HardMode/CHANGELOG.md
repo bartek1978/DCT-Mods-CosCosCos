@@ -1,5 +1,14 @@
 # Difficulty & Earnings changelog
 
+## 1.0.3
+
+- The x1 tick on sliders now sits at the thumb-track center (thumb travel is shorter than the track), so it lines up with the thumb for values near 1.
+- Slider thumbs take their fractional position for off-grid preset values (0.85, 1.10, 1.20), keeping the thumb and the value label consistent for starting positions.
+- Removed the leftover temporary "PERF slider hitboxes" log line on the first panel click, as already declared in 0.3.18.
+- Fixed Polish wording in the startup-time description: "boot szafy" replaced with native phrasing ("uruchomienie urządzeń i szaf po zaniku zasilania").
+- Fixed Polish wording in the refund description: the tautology "zwrot przy rozbieraniu ... zwrotu z gry" is now "rozbieranie zwraca ... zwrotu z gry".
+- mod.json: `min_modkit` raised to 0.8.4 to match the "0.8.4+" requirement stated in the description.
+
 ## 1.0.2
 
 - Restored the patches dropped in 1.0.1, re-derived for the game build of 2026-12-25:

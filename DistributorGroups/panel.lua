@@ -22,6 +22,11 @@ end
 
 local function valid(o) return deps.game.valid(o) end
 
+-- Klawisz wybierania grupy, o ile UE4SS go udostępnia; inaczej nil — hint go nie reklamuje.
+local function menu_key()
+  return deps.key_ok ~= false and deps.cfg.menu_key or nil
+end
+
 local function toast(text, state)
   local pc = DCT.player()
   if not pc or type(text) ~= "string" then return end
@@ -196,7 +201,8 @@ local function draw_chooser()
   elseif chooser.is_dist then text = string.format(T.choose_distributor, letter)
   elseif chooser.only ~= nil then text = string.format(T.choose_rack_kind, T.kind[chooser.only] or "?", letter)
   else text = string.format(T.choose_rack, letter) end
-  show({ text = text, sub = string.format(help, tostring(deps.cfg.menu_key)) })
+  local key = menu_key()
+  show({ key = key, text = text, sub = key and string.format(help, tostring(key)) or nil })
 end
 
 local function open_chooser()
@@ -350,13 +356,13 @@ function Panel.tick()
     local letter = deps.texts.letter(deps.groups.of(target.actor)) or T.none
     local outlet = deps.game.aimed_outlet(target.actor)
     local text = outlet ~= nil and string.format(T.hint_distributor_socket, outlet + 1, letter) or string.format(T.hint_distributor, letter)
-    show({ key = deps.cfg.menu_key, text = text, sub = T.hint_distributor_sub })
+    show({ key = menu_key(), text = text, sub = T.hint_distributor_sub })
   else
     local only = deps.game.aimed_kind(target.actor)
     local letter = deps.texts.letter(deps.game.rack_group(target.actor))
     local sub = letter and string.format(T.hint_rack_sub, letter) or T.hint_rack_none
     local text = only ~= nil and string.format(T.hint_rack_kind, T.kind[only] or "?") or T.hint_rack
-    show({ key = deps.cfg.menu_key, text = text, sub = sub })
+    show({ key = menu_key(), text = text, sub = sub })
   end
 end
 

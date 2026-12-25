@@ -5,7 +5,7 @@ local STRINGS = {
   pl = {
     group_label = "Grupa",
     none = "brak",
-    kind = { [0] = "zasilanie", [1] = "powietrze", [2] = "sieć", [3] = "woda", [4] = "odpływ" },
+    kind = { [0] = "zasilanie", [1] = "chłodzenie", [2] = "sieć", [3] = "woda", [4] = "odpływ" },
     reason = {
       cable_too_long = "kabel przekracza limit długości z gry",
       no_distributor = "w grupie nie ma rozdzielacza tego rodzaju",
@@ -40,8 +40,10 @@ local STRINGS = {
     host_only = "Tylko host może łączyć kable.",
     no_target = "Najpierw wyceluj w rozdzielacz albo szafę.",
     report = "Grupa %s",
+    report_sep = " – ",
     part = "%s: połączono %d",
     part_had = ", już podłączono %d",
+    part_had_only = "%s: już podłączono %d",
     part_failed = "%s: połączono %d z %d",
     part_reasons = " (%s)",
     times = "%s x%d",
@@ -50,9 +52,9 @@ local STRINGS = {
   en = {
     group_label = "Group",
     none = "none",
-    kind = { [0] = "power", [1] = "air", [2] = "network", [3] = "water", [4] = "drain" },
+    kind = { [0] = "power", [1] = "cooling", [2] = "network", [3] = "water", [4] = "drain" },
     reason = {
-      cable_too_long = "Cable exceeds the game length limit",
+      cable_too_long = "cable exceeds the game length limit",
       no_distributor = "no distributor of that kind in the group",
       no_free_outlet = "no free outlet",
       loop = "power loop",
@@ -85,8 +87,10 @@ local STRINGS = {
     host_only = "Only the host can connect cables.",
     no_target = "Aim at a distributor or a rack first.",
     report = "Group %s",
+    report_sep = ": ",
     part = "%s: %d connected",
     part_had = ", %d already had it",
+    part_had_only = "%s: %d already had it",
     part_failed = "%s: %d of %d connected",
     part_reasons = " (%s)",
     times = "%s x%d",
@@ -135,8 +139,12 @@ function Texts.report(t, report, Connect)
     local name = t.kind[kind] or tostring(kind)
     local part
     if c.failed == 0 then
-      part = string.format(t.part, name, c.done)
-      if c.had > 0 then part = part .. string.format(t.part_had, c.had) end
+      if c.done == 0 and c.had > 0 then
+        part = string.format(t.part_had_only, name, c.had)   -- nic nie było do łączenia: bez „połączono 0”
+      else
+        part = string.format(t.part, name, c.done)
+        if c.had > 0 then part = part .. string.format(t.part_had, c.had) end
+      end
     else
       local total, reasons = c.done + c.had + c.failed, {}
       for reason, n in pairs(c.reasons) do reasons[#reasons + 1] = string.format(t.times, t.reason[reason] or reason, n) end
@@ -145,7 +153,7 @@ function Texts.report(t, report, Connect)
     end
     parts[#parts + 1] = part
   end
-  return string.format(t.report, Texts.letter(report.group) or t.none) .. ": " .. table.concat(parts, "; ")
+  return string.format(t.report, Texts.letter(report.group) or t.none) .. (t.report_sep or ": ") .. table.concat(parts, "; ")
 end
 
 return Texts

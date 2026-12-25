@@ -1,6 +1,6 @@
 -- modUpgradeAll/plan.lua: czysta logika planu ulepszeń — bez widgetów, testowalna offline.
 -- Źródło danych o zawartości szafy: Parts.rack(ref).parts (rejestr gry BaquBuildManager.Placed
--- po pozycji, promień 100 cm) — SlotPoints/Occupant/GetRack zawiodły na żywo, nie używać.
+-- po pozycji, promień Parts.RADIUS = 50 cm) — SlotPoints/Occupant/GetRack zawiodły na żywo, nie używać.
 
 local Core = require("core")
 

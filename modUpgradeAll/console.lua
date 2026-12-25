@@ -493,7 +493,7 @@ local function wire_rack_page(page, entry)
   end
   page.OnGroup = function(dir)
     local st = Game.rack_state(entry.ref, entry)
-    local want = math.max(0, (tonumber(st.group) or 0) + (dir or 1))
+    local want = math.max(0, math.min(6, (tonumber(st.group) or 0) + (dir or 1)))
     local ok, why = Game.set_group(entry.ref, want)
     S.Status = ok and Texts.rack.action_sent(Texts.rack.group(want)) or Why(why)
     S.Refresh = -1000
@@ -538,7 +538,7 @@ local function wire_rack_page(page, entry)
     -- Sprzedaż zamontowanej części z wybranego slotu: ServerRequestRemove, pełny zwrot PaidCost.
     if locked() then S.Status = Texts.rack.busy; S.Refresh = -1000; return end
     if pick == nil or pick.part == nil or not valid(pick.part.actor) then
-      S.Status = "Sprzedaż: " .. tostring(pick and pick.part == nil and "brak części w slocie" or "błąd referencji")
+      S.Status = Texts.rack.sell_pick_error(pick and pick.part == nil and Texts.rack.sell_no_part or Texts.rack.sell_bad_ref)
       S.Refresh = -1000
       return
     end

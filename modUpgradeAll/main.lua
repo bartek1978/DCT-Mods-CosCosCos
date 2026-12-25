@@ -48,9 +48,9 @@ local function watch()
   DCT.every(33, function()
     local ok, e = pcall(function() Console.Tick() end)
     if not ok then
+      -- Nie anuluj watchera ani nie brońuj watching: pojedynczy błąd ticka (np. przeładowanie
+      -- mapy) nie może zabić pętli do zmiany mapy — loguj i kontynuuj.
       DCT.warn("tick: %s", tostring(e))
-      watching = false
-      return true
     end
   end)
 end

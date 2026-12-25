@@ -313,7 +313,7 @@ function VR.redraw_slot(page, deferred)
     if pick.part then
       local paid = tonumber(pick.part.paid) or 0
       Uset(page.SellPart.Text, page.SellPart.Cache, "sp", paid > 0
-        and (t.sell_part .. " · +" .. tostring(math.floor(paid)) .. " $") or t.sell_part)
+        and (t.sell_part .. " · " .. t.sell_part_paid(paid)) or t.sell_part)
     end
   else
     Uset(page.SlotTitle, cache, "stitle", "")
@@ -525,7 +525,7 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
     Uset(page.StatPerf.Label, page.StatPerf.Cache, "label", t.storage_capacity)
     Uset(page.StatPerf.Unit, page.StatPerf.Cache, "unit", t.storage_unit)
     Uset(page.StatPerf.Value, page.StatPerf.Cache, "v", t.number(capacity))
-    page.StatPerf.Tip = { title = t.storage_capacity, body = t.storage_capacity }
+    page.StatPerf.Tip = { title = t.storage_capacity, body = t.tip_storage or t.storage_capacity }
     Uset(page.KindIcon, cache, "kind", U.glyph("array"))
   else
     Uset(page.StatPerf.Label, page.StatPerf.Cache, "label", t.stat_perf)

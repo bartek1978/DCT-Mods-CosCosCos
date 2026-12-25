@@ -51,6 +51,7 @@ Texts.en = {
     number = function(v) if v == nil then return "-" end return fmt(v) end,
     tip_row = "Click for the rack menu; the box on the left picks the rack for a bulk upgrade.",
     tip_bulk = "Bulk upgrade of the picked racks: first the racks themselves, then the parts. Shows the full price and what fits the balance.",
+    coming_soon = "Coming soon",
   },
   reason = {
     nogame = "Not in the game world yet.",
@@ -114,6 +115,11 @@ Texts.en = {
     tip_sell_part = "Removes the mounted part and refunds its price.",
     refund_hint = "downgrade: you get the difference back",
     sold_part = function(name, paid) return "Sold " .. tostring(name) .. " (+" .. fmt(tonumber(paid) or 0) .. " $)" end,
+    sell_pick_error = function(why) return "Sell: " .. tostring(why) end,
+    sell_no_part = "no part in the slot",
+    sell_bad_ref = "bad reference",
+    sell_part_paid = function(paid) return "+" .. Texts.money(paid) end,
+    tip_storage = "Total size of all drives mounted in this array.",
     tip_upgrade = function(tier, name, cost)
       return "Upgrades to: " .. tostring(name or ("tier " .. tostring(tier))) .. ". Parts, cables and the project stay. Costs "
         .. Texts.money(cost) .. " — the price of the new rack minus this one."
@@ -209,6 +215,7 @@ Texts.en = {
     row_tip = "Planned exchange: the old part comes out, the new one goes into its slot.",
     rack_tip = "Planned rack upgrade to the next tier. Parts, cables and the project stay.",
     positions = function(n) return n .. " items" end,
+    positions_capped = function(shown, all) return "First " .. tostring(shown) .. " of " .. tostring(all) .. " items" end,
     number = function(v) if v == nil then return "-" end return fmt(v) end,
   },
 }
@@ -236,6 +243,7 @@ Texts.pl = {
     number = function(v) if v == nil then return "-" end return fmt(v) end,
     tip_row = "Klik, by otworzyć menu szafy; pole po lewej wybiera szafę do zbiorczego ulepszenia.",
     tip_bulk = "Zbiorcze ulepszenie wybranych szaf: najpierw same szafy, potem części. Pokazuje pełną cenę i to, na co teraz stać.",
+    coming_soon = "wkrótce",
   },
   reason = {
     nogame = "Dostępne dopiero w świecie gry.",
@@ -299,6 +307,11 @@ Texts.pl = {
     tip_sell_part = "Wyjmuje zamontowaną część i zwraca jej cenę.",
     refund_hint = "zejście na tańszą część: różnica wraca do salda",
     sold_part = function(name, paid) return "Sprzedano " .. tostring(name) .. " (+" .. fmt(tonumber(paid) or 0) .. " $)" end,
+    sell_pick_error = function(why) return "Sprzedaż: " .. tostring(why) end,
+    sell_no_part = "brak części w slocie",
+    sell_bad_ref = "błąd referencji",
+    sell_part_paid = function(paid) return "+" .. Texts.money(paid) end,
+    tip_storage = "Suma pojemności wszystkich dysków zamontowanych w tej macierzy.",
     tip_upgrade = function(tier, name, cost)
       return "Ulepsz do: " .. tostring(name or ("szczebel " .. tostring(tier))) .. ". Części, kable i projekt zostają. Koszt: "
         .. Texts.money(cost) .. " — cena nowego racka minus wartość tej."
@@ -306,7 +319,7 @@ Texts.pl = {
     tip_upgrade_top = "Ta szafa jest na najwyższym szczeblu.",
     number = function(v) if v == nil then return "-" end return fmt(v) end,
     status_kind = Texts.status_kind,
-    level_locked = function(n) return "Wymaga poziomu firmy " .. tostring(n) .. " — montaż zablokowany (bez blokady gra ulega awarii)" end,
+    level_locked = function(n) return "Wymaga poziomu firmy " .. tostring(n) .. " — montaż zablokowany" end,
     lock_chip = function(n) return "Poziom " .. tostring(n) end,
     desc = "Wybrana szafa: montaż części, zasilanie, tryb, grupa, sprzedaż, ulepszenie szafy.",
     shop = "CZĘŚCI",
@@ -393,6 +406,7 @@ Texts.pl = {
     row_tip = "Planowana wymiana: stara część wychodzi, nowa trafia na jej slot.",
     rack_tip = "Planowane ulepszenie szafy na następny szczebel. Części, kable i projekt zostają.",
     positions = function(n) return n .. " pozycji" end,
+    positions_capped = function(shown, all) return "Pierwsze " .. tostring(shown) .. " z " .. tostring(all) .. " pozycji" end,
     number = function(v) if v == nil then return "-" end return fmt(v) end,
   },
 }

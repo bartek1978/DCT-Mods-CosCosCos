@@ -134,7 +134,7 @@ function View.build(tree, t, style)
     end })
   hrow(pager, page.Next.Root)
   hrow(pager, text(tree, "", 15, U.color("TextSubtle")), 0, true)
-  page.Bulk = U.button(tree, { kind = "Secondary", label = t.upgrade_all .. " - Coming soon",
+  page.Bulk = U.button(tree, { kind = "Secondary", label = t.upgrade_all .. " - " .. (t.coming_soon or "Coming soon"),
     icon = U.glyph("up"), over = false })
   page.Bulk.Enabled = false
   local warning = U.color("Warning")
@@ -142,7 +142,7 @@ function View.build(tree, t, style)
   page.Bulk:Paint(false)
   U.tint(page.Bulk.Text, warning, page.Bulk.Cache, "coming_soon")
   page.Bulk:SetIconColor(warning)
-  page.Bulk.Tip = { title = t.upgrade_all, body = "Coming soon" }
+  page.Bulk.Tip = { title = t.upgrade_all, body = t.coming_soon or "Coming soon" }
   hrow(pager, page.Bulk.Root)
   page.Prev.LocalAction, page.Next.LocalAction = true, true
   for _, c in ipairs({ page.Prev, page.Next, page.Bulk }) do page.Targets[#page.Targets + 1] = c end
@@ -167,8 +167,10 @@ function View.fill(page, rows, money, t_rack)
     if r.id ~= nil and page.Checked[r.id] then checked_n = checked_n + 1 end
     if r.tokens ~= nil then tokens = tokens + (tonumber(r.tokens) or 0) end
   end
-  local money_value = tostring(t.yours(money)):match("(%d[%d%s]*)%s*%$") or ""
-  U.set(page.StatMoney.Value, page.StatMoney.Cache, "v", (money_value:gsub("%s+$", "")))
+  -- Saldo z liczby, gdy ją mamy (parsowanie gotowego napisu gubi znak ujemnego salda).
+  local money_value = type(money) == "number" and t.number(money)
+    or (tostring(t.yours(money)):match("(%d[%d%s]*)%s*%$") or ""):gsub("%s+$", "")
+  U.set(page.StatMoney.Value, page.StatMoney.Cache, "v", money_value)
   U.set(page.StatCount.Value, page.StatCount.Cache, "v", t.number(#rows))
   U.set(page.StatPerf.Value, page.StatPerf.Cache, "v", t.number(tokens))
   for i, row in ipairs(page.Rows) do

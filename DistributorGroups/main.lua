@@ -34,10 +34,18 @@ local function adapter()
   }
 end
 
+-- Find the UE4SS name for the top-row 1 (Windows virtual key 0x31) before the panel reads it.
+local number_key
+for name, code in pairs(Key or {}) do
+  if type(name) == "string" and code == 0x31 then number_key = name; break end
+end
+local key_ok = number_key ~= nil                  -- czy klawisz 1 udało się powiązać w UE4SS
+if not number_key then DCT.warn("DistributorGroups: top-row 1 is unavailable in UE4SS") end
+
 Groups.start(Game)
 Texts.init(DCT, cfg.lang == "pl" and "pl" or "en")
 Game.BYPASS = cfg.bypass_rules ~= false            -- zasięg i kierunek gniazd obchodzone na czas łączenia
-Panel.init({ connect = Connect, game = Game, groups = Groups, aim = Aim, texts = Texts, adapter = adapter, cfg = cfg })
+Panel.init({ connect = Connect, game = Game, groups = Groups, aim = Aim, texts = Texts, adapter = adapter, cfg = cfg, key_ok = key_ok })
 
 DCT.on("map_loaded", function()
   Panel.reset()
@@ -48,7 +56,7 @@ end)
 DCT.on("data_reloaded", function()
   cfg = DCT.config(DEFAULTS)
   cfg.menu_key = "1"
-  Panel.init({ connect = Connect, game = Game, groups = Groups, aim = Aim, texts = Texts, adapter = adapter, cfg = cfg })
+  Panel.init({ connect = Connect, game = Game, groups = Groups, aim = Aim, texts = Texts, adapter = adapter, cfg = cfg, key_ok = key_ok })
   Game.BYPASS = cfg.bypass_rules ~= false
   Texts.init(DCT, cfg.lang == "pl" and "pl" or "en")
 end)
@@ -57,16 +65,9 @@ local function bind(key, fn)
   local ok, e = pcall(DCT.key, key, function() fn(Panel) end)
   if not ok then DCT.warn("klawisz %s: %s", tostring(key), tostring(e)) end
 end
--- Find the UE4SS name for the top-row 1 (Windows virtual key 0x31).
-local number_key
-for name, code in pairs(Key or {}) do
-  if type(name) == "string" and code == 0x31 then number_key = name; break end
-end
 if number_key then
   bind(number_key, function(panel) panel.toggle() end)
   DCT.log("DistributorGroups: group picker key 1 (%s)", number_key)
-else
-  DCT.warn("DistributorGroups: top-row 1 is unavailable in UE4SS")
 end
 bind("LEFT_ARROW", function(panel) panel.change(-1) end)
 bind("RIGHT_ARROW", function(panel) panel.change(1) end)

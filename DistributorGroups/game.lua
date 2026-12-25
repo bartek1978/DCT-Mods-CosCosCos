@@ -178,7 +178,8 @@ end
 function Game.used_outlets(source)
   local used = {}
   local function add(src, outlet)
-    if type(outlet) == "number" and same(src, source) then used[outlet] = true end
+    local n = kind_number(outlet)                -- CarriedOutlet/Outlet bywa opakowany: rozwiń przed porównaniem
+    if type(n) == "number" and same(src, source) then used[n] = true end
   end
   for _, r in ipairs(DCT.find_all("DCTServerRack")) do
     for kind = 0, 2 do
@@ -392,7 +393,7 @@ function Game.begin(rack, d, kind, forced)
   end)
   if undo_turn then undo_turn() end
   local src = try(function() return pawn.CarriedCableSource end)
-  local taken = try(function() return pawn.CarriedOutlet end)
+  local taken = kind_number(try(function() return pawn.CarriedOutlet end))
   if not ok or not carrying(pawn) or not same(src, d) or (outlet ~= nil and taken ~= outlet) then
     if carrying(pawn) then drop(pawn) end
     undo_reach()
@@ -411,7 +412,7 @@ end
 local function owns_cable(pawn, op)
   return carrying(pawn)
     and same(try(function() return pawn.CarriedCableSource end), op.d)
-    and try(function() return pawn.CarriedOutlet end) == op.outlet
+    and kind_number(try(function() return pawn.CarriedOutlet end)) == op.outlet
 end
 
 function Game.step(op)

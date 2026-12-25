@@ -95,7 +95,7 @@ M.TEXT = {
     too_big = "%s za %s na poziomie %d: do %s %s.",
     too_big_next = " Poziom %d: do %s %s.",
     owned = "Limit %s w firmie: %d (%d szaf × %d + zapas %d).",
-    -- [kategoria] = nazwa w zdaniu, nazwa po „Limit”, przymiotz, jednostka rozmiaru
+    -- [kategoria] = nazwa w zdaniu, nazwa po „Limit”, przymiotnik, jednostka rozmiaru
     parts = {
       gpu = { one = "GPU", many = "GPU", adj = "duży", unit = "tok/s" },
       ram = { one = "RAM", many = "RAM", adj = "duża", unit = "GB" },
@@ -366,7 +366,7 @@ function Rule:limit(pool, level, max_level)
   return math.max(0, start + per * (lvl - 1))
 end
 
--- Pierwszy przyszly poziom z limitem wyzszym od obecnego.
+-- Pierwszy przyszły poziom z limitem wyższym od obecnego.
 function Rule:next_increase(pool, level, max_level)
   local group = self:group_of(pool)
   if group.unlimited then return nil end

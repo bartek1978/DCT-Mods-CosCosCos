@@ -73,7 +73,7 @@ local function startRouting()
         native("manager_enable")
         running = true
         reason = ""
-        DCT.log("Dedicated platform routing ready (game build 27475435)")
+        DCT.log("Dedicated platform routing ready (game build 27671594, mod " .. tostring(DCT.mod and DCT.mod.version or "1.0.3") .. ")")
     end)
     if not success then
         if lib then pcall(native, "manager_stop") end
@@ -174,9 +174,10 @@ local function switchGroup(group,assign)
 end
 
 local function letter(id)
-    if id<=0 then return "Ungrouped" end
-    if id<=26 then return "Group "..string.char(64+id) end
-    return "Group "..id
+    local pl=DCT.language()=="pl"
+    if id<=0 then return pl and "Bez grupy" or "Ungrouped" end
+    if id<=26 then return (pl and "Grupa " or "Group ")..string.char(64+id) end
+    return (pl and "Grupa " or "Group ")..id
 end
 
 local function modelList()

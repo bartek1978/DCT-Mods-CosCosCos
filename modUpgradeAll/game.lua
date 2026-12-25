@@ -123,10 +123,15 @@ function Game.placed()
           return { ref = actor, id = address(actor), def = name, paid = tonumber(e.PaidCost) }
         end)
         if oke and item then
-          raw[#raw + 1] = item
-          pos[item.id] = location(item.ref)
-          item.dist = distance(pos[item.id], me)
-          out[#out + 1] = item
+          if item.id == nil then
+            -- bez adresu aktora nie da się wpisać do pos (table index is nil) — pomiń z ostrzeżeniem
+            DCT.warn("rejestr: pozycja bez czytelnego adresu pominięta (%s)", tostring(item.def))
+          else
+            raw[#raw + 1] = item
+            pos[item.id] = location(item.ref)
+            item.dist = distance(pos[item.id], me)
+            out[#out + 1] = item
+          end
         end
       end
     end

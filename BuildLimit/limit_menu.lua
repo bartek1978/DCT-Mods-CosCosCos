@@ -60,6 +60,8 @@ local function create(player)
   local label = DCT.ui.text(tree, "", style.BodySize or 17, style.Text)
   box:SetContent(label)
   local slot = canvas:AddChildToCanvas(box)
+  -- Ograniczenie: kotwica Y=0.96 może kolidować z tooltipami kart menu budowy;
+  -- ewentualne przesunięcie wymaga testu w grze, nie zmieniamy na ślepo.
   slot:SetAnchors({Minimum={X=0.5,Y=0.96},Maximum={X=0.5,Y=0.96}})
   slot:SetAlignment({X=0.5,Y=1})
   slot:SetAutoSize(true)

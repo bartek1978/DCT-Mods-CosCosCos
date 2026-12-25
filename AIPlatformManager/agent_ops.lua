@@ -303,7 +303,9 @@ return function(api)
         text(S.kpis.served.hint,("$%.0f/min"):format(v.revenue or 0))
         text(S.kpis.unused.value,("%.1f tok/s"):format(math.max(0,(v.supply or 0)-(v.served or 0))))
         text(S.kpis.model.value,(v.model and #v.model>0) and v.model or "—")
-        text(S.kpis.model.hint,v.selectedModel==-1 and tr("Best automatically","Najlepszy automatycznie") or tr("Selected manually","Wybrany ręcznie"))
+        text(S.kpis.model.hint,v.selectedModel==nil and tr("Status unknown","Status nieznany")
+            or v.selectedModel==-1 and tr("Best automatically","Najlepszy automatycznie")
+            or tr("Selected manually","Wybrany ręcznie"))
         local header=S.mode=="groups" and {tr("Group","Grupa"),tr("Racks","Racki"),tr("Output","Produkcja"),tr("Assigned","Przypisane"),tr("AI Platform","Platforma AI")} or {tr("Rack","Rack"),tr("Group","Grupa"),tr("Output","Produkcja"),tr("Workload","Tryb"),tr("AI Platform","Platforma AI")}
         for i,t in ipairs(header) do text(S.head[i],t) end
         local rows=v.ready and api.racks() or {}

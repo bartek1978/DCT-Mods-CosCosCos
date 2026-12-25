@@ -174,7 +174,7 @@ local PL = {
     repair_time = "Czas: przytrzymanie naprawy, np. restart szafy %s s (w grze %s s)",
     build_cost = "Pieniądze: budowa kosztuje %s%% cen z gry",
     part_cost = "Pieniądze: części kosztują %s%% cen z gry",
-    refund = "Pieniądze: zwrot przy rozbieraniu %s%% zwrotu z gry",
+    refund = "Pieniądze: rozbieranie zwraca %s%% zwrotu z gry",
     delivery_time = "Czas: dostawa ciężarówką %s s, ekspres %s s (w grze %s s i %s s)",
     late_interest = "Pieniądze: odsetki od spóźnionej raty %s%% stawki z gry",
     cooling_cost = "Pieniądze: chłodzenie i materiały eksploatacyjne kosztują %s%% wartości z gry",
@@ -184,7 +184,7 @@ local PL = {
     sudden_share = "Udział awarii bez ostrzeżenia: %s (w grze %s)",
     warning_time = "Czas: ostrzeżenie przed awarią %s s (w grze %s s)",
     open_incidents = "Limit jednoczesnych awarii: %s (w grze %s)",
-    startup_time = "Czas: rozruch urządzeń i boot szafy %s s (w grze %s s)",
+    startup_time = "Czas: uruchomienie urządzeń i szaf po zaniku zasilania %s s (w grze %s s)",
     grace_time = "Czas: karencja nowych urządzeń %s s (w grze %s s)",
     quiet_time = "Czas: najdłuższa przerwa między awariami %s s (w grze %s s)",
     breakdowns_enabled = "Włącza lub wyłącza cały system awarii.",
@@ -617,8 +617,10 @@ local function make_slider(tree, key, bg)
   end
   layer(track, nil, GEO.track_h, FILL)
   local _, fill_box = layer(fill, 0, GEO.track_h, TO_LEFT)
-  -- Kreska ×1, czyli wartość z gry; dla przełączników leży na końcu „WŁ.”.
-  local mark_left = math.max(0, math.min(W - GEO.tick_w, (1 - lo) / (hi - lo) * W - GEO.tick_w / 2))
+  -- Kreska ×1, czyli wartość z gry; dla przełączników leży na końcu „WŁ.”. Środek kciuka dla
+  -- ułamka f jest na f*(W-T)+T/2 (droga kciuka jest krótsza od toru o jego szerokość).
+  local mark_center = (1 - lo) / (hi - lo) * (W - T) + T / 2
+  local mark_left = math.max(0, math.min(W - GEO.tick_w, mark_center - GEO.tick_w / 2))
   layer(mark, GEO.tick_w, GEO.tick_h, TO_LEFT, mark_left)
   local thumb_slot = layer(thumb, T, T, TO_LEFT)
 
@@ -643,11 +645,14 @@ local function make_slider(tree, key, bg)
 
   -- Pasek pokazuje wartość. Pozycja kursora wybiera krok z zakresu ustawienia.
   function sl:update()
-    local i, n = index_of(self), self.steps
-    local x = i / n * (W - T) -- lewa krawędź suwaka
+    local n = self.steps
+    -- Pozycja ułamkowa zamiast indeksu z siatki: wartości spoza siatki kroków (presety 0,85/1,10/1,20)
+    -- mają kciuk zgodny z pokazywaną wartością; przy przeciąganiu wartość jest z siatki, więc bez zmian.
+    local f = math.max(0, math.min(1, (working[self.key] - deps.LIMITS[self.key][1]) / (STEPS[self.key] * n)))
+    local x = f * (W - T) -- lewa krawędź suwaka
     -- Przełącznik (STEPS=1): pusty albo pełny tor, bez 50 % przy wyłączonym. Suwak: wypełnienie
     -- od początku toru do środka suwaka.
-    local w = STEPS[self.key] == 1 and i / n * W or (i == 0 and 0 or x + T / 2)
+    local w = STEPS[self.key] == 1 and f * W or (f == 0 and 0 or x + T / 2)
     if shown == x then return end
     shown = x
     local ok, e = pcall(function()
@@ -1069,12 +1074,6 @@ local function handle_press()
     end
     if lay then
       p.lay = lay
-      if not p.slider_hitboxes_logged then
-        local count = 0
-        for _ in pairs(lay.sliders) do count = count + 1 end
-        p.slider_hitboxes_logged = true
-        DCT.log("PERF slider hitboxes: %d visible / %d total", count, #p.sliders)
-      end
       for _, sl in ipairs(p.sliders) do
         local n = sl:index_at(mx, my, false, lay.sliders[sl.key])
         if n then return start_drag(p, sl, n, "pozycja " .. tostring(mx) .. ", " .. tostring(my)) end

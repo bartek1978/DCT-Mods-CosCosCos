@@ -158,12 +158,16 @@ function VB.fill(page, entries, parts, chains, info, money, money_text, t_rack, 
   end
 
   -- Karty statystyk i chip liczby pozycji.
-  local money_value = tostring(money_text or ""):match("(%d[%d%s]*)%s*%$") or ""
-  U.set(page.StatMoney.Value, page.StatMoney.Cache, "v", (money_value:gsub("%s+$", "")))
+  -- Saldo: gdy mamy liczbę, formatujemy bezpośrednio (parsowanie napisu gubi znak ujemnego salda).
+  local money_value = type(money) == "number" and t.number(money)
+    or (tostring(money_text or ""):match("(%d[%d%s]*)%s*%$") or ""):gsub("%s+$", "")
+  U.set(page.StatMoney.Value, page.StatMoney.Cache, "v", money_value)
   U.set(page.StatTotal.Value, page.StatTotal.Cache, "v", t.number(total_all))
   local n_fit, total_fit = Plan.afford(ranked, money)
   U.set(page.StatFit.Value, page.StatFit.Cache, "v", t.number(total_fit))
-  U.set(page.CountChip.Text, page.CountChip.Cache, "n", t.positions(n_all))
+  -- Lista ma sztywnych VB.ROWS wierszy: przy większym planie chip pokazuje, ile pozycji nie widać.
+  U.set(page.CountChip.Text, page.CountChip.Cache, "n", n_all > #page.Rows
+    and t.positions_capped(#page.Rows, n_all) or t.positions(n_all))
 
   -- Okno (a): wszystko, przycisk aktywny tylko gdy stać (i nic nie jedzie).
   U.set(page.WinAll, cache, "wa", t.win_all(total_all, n_all))

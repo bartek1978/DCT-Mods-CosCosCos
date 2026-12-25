@@ -1,7 +1,14 @@
+# Changelog — AI Platform Manager
+
+## 1.0.3
+
+- Startup log now reports the version from mod.json (game build 27671594) instead of a stale hard-coded build number.
+- Group names ("Ungrouped", "Group X") are now translated in Polish ("Bez grupy", "Grupa X").
+- Model hint shows a neutral "Status unknown" state when routing data is unavailable instead of falsely claiming "Selected manually".
+
 ## 1.0.2
 
 - Reworked the Agent Ops tab: game-style tab bar with F_DCT_Icons glyphs and clearer EN/PL labels.
-# Changelog — AI Platform Manager
 
 ## 1.0.1
 

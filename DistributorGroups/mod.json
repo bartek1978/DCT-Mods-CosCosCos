@@ -1,7 +1,7 @@
 {
   "id": "DistributorGroups",
   "name": "Rack Cable Groups",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "game_version": "1.0.3",
   "gameplay": true,
   "tags": [
@@ -14,7 +14,7 @@
   "descriptions": {
     "pl": "Przypisz rozdzielacze do grup A–F. Podłącz pojedyncze gniazdo szafy lub wszystkie wymagane media z wybranej grupy, w tym prąd, sieć, chłodzenie i odpływ. Wymagania: gra 1.0.3+; zainstalowany community ModKit DCT (UE4SS, 0.8.4+) — same dane działają bez niego, pełne funkcje wymagają ModKitu; gdy gra zapyta, zatwierdź zmiany kodu moda. Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos. Testowane tylko na czystej wersji gry. Instaluj i aktualizuj tego moda z GitHuba (github.com/bartek1978/DCT-Mods-CosCosCos) — wersja GitHub jest podstawowa; nie mieszaj jej z kopiami z ModRack Launchera."
   },
-  "min_modkit": "0.8.3",
+  "min_modkit": "0.8.4",
   "multiplayer": "host_only",
   "enabled": true,
   "settings": [
@@ -36,8 +36,8 @@
         "pl": "Łącz niezależnie od zasięgu i zwrotu gniazd"
       },
       "help": {
-        "en": "The game only lets the player take and plug a cable within reach and in front of a socket. For the two calls the socket is turned towards the player and the reach is raised, then both go back. Only the cable length limit stays. Off: the game's rules decide.",
-        "pl": "Gra pozwala wziąć i wpinać kabel tylko w zasięgu ręki i od frontu gniazda. Na czas dwóch wywołań gniazdo jest zwracane ku postaci, a zasięg podniesiony, potem oba wracają. Zostaje tylko limit długości kabla. Wyłączone: decydują reguły gry."
+        "en": "The game only lets the player take and plug a cable within reach and in front of a socket. For the two calls the socket is turned towards the player and the reach is raised, then both go back. The length check is relaxed too: only a cable whose straight-line distance exceeds the limit is rejected. Off: the game's rules decide.",
+        "pl": "Gra pozwala wziąć i wpinać kabel tylko w zasięgu ręki i od frontu gniazda. Na czas dwóch wywołań gniazdo jest zwracane ku postaci, a zasięg podniesiony, potem oba wracają. Limit długości jest też złagodzony: odrzucany jest tylko kabel, którego prosta przekracza limit. Wyłączone: decydują reguły gry."
       }
     },
     {

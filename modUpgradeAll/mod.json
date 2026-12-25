@@ -1,7 +1,7 @@
 {
   "id": "modUpgradeAll",
   "name": "Upgrade All",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "CosCosCos",
   "game_version": "1.0.3",
   "gameplay": true,
