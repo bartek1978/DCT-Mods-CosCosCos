@@ -10,7 +10,7 @@ własne ceny — mod niczego nie zmienia w ekonomii.
 ### Lista szaf (Przegląd)
 - Wszystkie szafy rack i macierze dyskowe w zasięgu, z numeracją zgodną z grą.
 - Statystyki: saldo, liczba szaf, łączna wydajność (tok/s).
-- Na każdym wierszu: plakietka szczebla (T1–T5), grupa (A–F), tryb (Projekty/Kopanie),
+- Na każdym wierszu: plakietka szczebla (T1–T5), grupa (A–F), tryb (Projekty/Kopanie/Chmura/Platforma AI),
   wydajność oraz chipy problemów — te same, co w szczegółach szafy: **Zasilanie**,
   **Powietrze**, **Sieć** (czerwone), **Zasilacz przeciążony**, **Brak części**,
   **Brak projektu**.

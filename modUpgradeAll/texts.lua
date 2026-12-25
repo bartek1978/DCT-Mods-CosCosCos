@@ -81,6 +81,7 @@ Texts.en = {
     tip_infra_drain = "No drain connected.",
     storage_capacity = "Storage capacity", storage_unit = "tokens",
     storage_tier = function(n) return "Requires storage array S" .. tostring(n) end,
+    rack_tier = function(n) return "Requires rack tier " .. tostring(n) .. " — mount blocked" end,
     storage_slot = "Requires a matching storage slot.",
     rebuild_time = function(n) return "Rebuild: " .. tostring(n) .. " s" end,
     no_parts = "No parts", no_project = "No project",
@@ -91,9 +92,9 @@ Texts.en = {
       if cap == nil then return "No PSU: the parts draw no power." end
       return "Consumption " .. fmt(used) .. " W of " .. fmt(cap) .. " W (" .. fmt(math.max(cap - used, 0)) .. " W spare)."
     end,
-    mode_name = function(m) return tonumber(m) == 1 and "Mining" or "Projects" end,
-    mode_icon = function(m) return tonumber(m) == 1 and "chart" or "project" end,
-    tip_mode = "Projects: the rack works on your projects. Mining: it fills the token pool.",
+    mode_name = function(m) return ({[0]="Projects",[1]="Mining",[2]="Cloud",[3]="AI Platform"})[tonumber(m)] or "Unknown" end,
+    mode_icon = function(m) return ({[0]="project",[1]="chart",[2]="cloud",[3]="platform"})[tonumber(m)] or "info" end,
+    tip_mode = "Projects, Mining, Cloud and AI Platform are separate workloads. AI Platform requires a compatible manager mod.",
     group_name = function(g)
       g = tonumber(g) or 0
       return g >= 1 and g <= 6 and ("Group " .. string.char(64 + g)) or "No group"
@@ -102,7 +103,7 @@ Texts.en = {
       g = tonumber(g) or 0
       return g >= 1 and g <= 6 and string.char(64 + g) or "—"
     end,
-    mode_short = function(m) return tonumber(m) == 1 and "Mining" or "Projects" end,
+    mode_short = function(m) return ({[0]="Projects",[1]="Mining",[2]="Cloud",[3]="AI Platform"})[tonumber(m)] or "Unknown" end,
     group_icon = function(g) return (tonumber(g) or 0) >= 1 and "list" or "" end,
     tip_group = "Racks of a group switch mode together on the Compute board (Agent Ops → Compute).",
     slot_hint = "Empty: pick a part on the right.",
@@ -263,6 +264,7 @@ Texts.pl = {
     tip_infra_drain = "Brak podłączonego odpływu.",
     storage_capacity = "Pojemność", storage_unit = "tokenów",
     storage_tier = function(n) return "Wymaga macierzy S" .. tostring(n) end,
+    rack_tier = function(n) return "Wymaga szafy tier " .. tostring(n) .. " — montaż zablokowany" end,
     storage_slot = "Wymaga odpowiedniego slotu macierzy.",
     rebuild_time = function(n) return "Odbudowa: " .. tostring(n) .. " s" end,
     no_parts = "Brak części", no_project = "Brak projektu",
@@ -273,9 +275,9 @@ Texts.pl = {
       if cap == nil then return "Brak zasilacza — części nie pobiorą prądu." end
       return "Pobór " .. fmt(used) .. " W z " .. fmt(cap) .. " W zasilacza (zapas " .. fmt(math.max(cap - used, 0)) .. " W)."
     end,
-    mode_name = function(m) return tonumber(m) == 1 and "Kopanie" or "Projekty" end,
-    mode_icon = function(m) return tonumber(m) == 1 and "chart" or "project" end,
-    tip_mode = "Projekty: rack pracuje nad twoimi projektami. Kopanie: zapełnia pulę tokenów.",
+    mode_name = function(m) return ({[0]="Projekty",[1]="Kopanie",[2]="Chmura",[3]="Platforma AI"})[tonumber(m)] or "Nieznany" end,
+    mode_icon = function(m) return ({[0]="project",[1]="chart",[2]="cloud",[3]="platform"})[tonumber(m)] or "info" end,
+    tip_mode = "Projekty, Kopanie, Chmura i Platforma AI to oddzielne tryby. Platforma AI wymaga zgodnego moda.",
     group_name = function(g)
       g = tonumber(g) or 0
       return g >= 1 and g <= 6 and ("Grupa " .. string.char(64 + g)) or "Bez grupy"
@@ -284,7 +286,7 @@ Texts.pl = {
       g = tonumber(g) or 0
       return g >= 1 and g <= 6 and string.char(64 + g) or "—"
     end,
-    mode_short = function(m) return tonumber(m) == 1 and "Kopanie" or "Projekty" end,
+    mode_short = function(m) return ({[0]="Projekty",[1]="Kopanie",[2]="Chmura",[3]="Platforma AI"})[tonumber(m)] or "Nieznany" end,
     group_icon = function(g) return (tonumber(g) or 0) >= 1 and "list" or "" end,
     tip_group = "Szafy z grupą zmieniają tryb razem na tablicy Obliczenia (Agent Ops → Obliczenia).",
     slot_hint = "Pusty: wybierz część obok.",

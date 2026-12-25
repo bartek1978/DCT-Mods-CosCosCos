@@ -1,13 +1,14 @@
 # DataCenter Tycoon mods by CosCosCos
 
-Four independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.4 or later.
+Five independent, unofficial host-side mods. Install any combination. Each requires UE4SS and DCT ModKit 0.8.4 or later.
 
 | Mod | Source version | Features |
 | --- | --- | --- |
-| [Difficulty & Earnings](HardMode/) | 0.3.19 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
-| [Level-Based Build Limits](BuildLimit/) | 0.2.14 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
-| [Upgrade All](modUpgradeAll/) | 0.1.4 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), and a rack list with problem chips. Bulk upgrades are marked Coming soon. |
-| [Rack Cable Groups](DistributorGroups/) | 0.1.4 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
+| [Difficulty & Earnings](HardMode/) | 1.0.0 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
+| [Level-Based Build Limits](BuildLimit/) | 1.0.0 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
+| [Upgrade All](modUpgradeAll/) | 1.0.0 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), and a rack list with problem chips. Bulk upgrades are marked Coming soon. |
+| [Rack Cable Groups](DistributorGroups/) | 1.0.0 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
+| [AI Platform Manager](AIPlatformManager/) | 1.0.0 | Adds AI Platform Manager to Agent Ops and AI Platform as a fourth rack workload in the rack menu. Supports direct assignment from Projects or Mining. Ships with a native DLL (manager.dll) for routing. |
 
 ## Installation
 
@@ -34,6 +35,10 @@ The default rack limit starts at eight and increases by two per company level. C
 Aim at a distributor, press 1, and select a group with Left or Right. The assignment is saved immediately. Enter starts connecting racks in that group. To connect a single utility, aim at a rack socket, press 1, select the group and press Enter. Use Up in the group picker to connect all required utilities. The cable length limit still applies. Disable bypass_rules to keep the usual reach and facing requirements.
 
 See the [changelog](CHANGELOG.md) for source changes and release history. Co-op has not been verified.
+
+### AI Platform Manager
+
+Adds an AI Platform tab to the Agent Ops console and AI Platform as a fourth rack workload in the rack menu, so AI work can run on regular racks. A project can be assigned to AI Platform directly from Projects or Mining. Routing is handled by a native DLL (manager.dll) shipped inside the mod folder.
 
 ### Upgrade All
 

@@ -1,5 +1,15 @@
 # Upgrade All changelog
 
+## Upgrade All 1.0.1
+
+- Parts with a tier above the rack tier (for example a T5 GPU in a T2 rack) are now rejected before the mounting request is sent. The game silently refuses such mounts, so the menu used to wait for a result that never came. The locked card shows "Requires rack tier N".
+
+## Upgrade All 1.0.0
+
+- Adapt the mod to game version 1.0.3 (build 27671594) and the Steam Workshop mod system:
+  updated `mod.json` metadata (`game_version`, `gameplay`, `tags`, explicit `multiplayer`,
+  Polish description). No gameplay mechanics changed.
+
 ## Upgrade All 0.1.4
 
 - Fix a fatal packaging flaw: the release zip was missing `infrastructure.lua`, which

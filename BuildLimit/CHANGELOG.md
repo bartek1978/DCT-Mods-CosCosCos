@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- Dostosowanie do gry 1.0.3 (build 27671594) i Steam Workshop: uzupełnione nowe pola
+  `mod.json` (`game_version`, `gameplay`, `tags`). Bez zmian mechanik.
+
 ## 0.2.14
 
 - Removed the remote part-mounting block added in 0.2.13: the settings `block_remote_mount`

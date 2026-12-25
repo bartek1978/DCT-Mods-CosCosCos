@@ -43,6 +43,8 @@ local function Why(reason)
   if n then return Texts.rack.needs_level(tonumber(n)) end
   n = r:match("^storage_tier:(%d+)$")
   if n then return Texts.rack.storage_tier(tonumber(n)) end
+  n = r:match("^rack_tier:(%d+)$")
+  if n then return Texts.rack.rack_tier(tonumber(n)) end
   local v = Texts and Texts.rack and Texts.rack[r]
   if type(v) ~= "string" then v = Texts and Texts.reason and Texts.reason[r] end
   return type(v) == "string" and v or r
@@ -458,9 +460,18 @@ local function wire_rack_page(page, entry)
   end
   page.OnMode = function(dir)
     local st = Game.rack_state(entry.ref, entry)
-    local want = math.max(0, (tonumber(st.mode) or 0) + (dir or 1))
+    local current = tonumber(st.pending_mode) or tonumber(st.mode) or 0
+    local max_mode = 2
+    local manager = DCT.import("AIPlatformManager")
+    if manager and manager.stats then
+      local ok, stats = pcall(manager.stats)
+      if ok and stats.ready then max_mode = 3 end
+    elseif DCT.is_loaded("PlatformProbe") or current == 3 then
+      max_mode = 3
+    end
+    local want = (current + (dir or 1)) % (max_mode + 1)
     local ok, why = Game.set_mode(entry.ref, want)
-    S.Status = ok and Texts.rack.action_sent(Texts.rack.mode(want)) or Why(why)
+    S.Status = ok and Texts.rack.action_sent(Texts.rack.mode_name(want)) or Why(why)
     S.Refresh = -1000
   end
   page.OnGroup = function(dir)

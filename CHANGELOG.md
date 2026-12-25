@@ -1,5 +1,9 @@
 # Changelog
 
+## AI Platform Manager 1.0.0
+
+Initial source publication: AI Platform tab in Agent Ops, AI Platform as a fourth rack workload, direct assignment from Projects or Mining. Ships with the native manager.dll for routing.
+
 ## Upgrade All 0.1.4
 
 Fix a fatal packaging flaw: the release zip was missing `infrastructure.lua`, which `game.lua`, `view_list.lua` and `view_rack.lua` require, so the 0.1.3 package could not load. Also mount parts through an in-menu reach window: build-distance settings are raised only for the moment the mounting request is sent, so the game no longer refuses legitimate installs.

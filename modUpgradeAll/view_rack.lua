@@ -368,7 +368,9 @@ function VR.redraw_slot(page, deferred)
           if ok_v == false then
             row.Buy:SetIconColor(U.color("Warning"))
             local storage_tier = tostring(reason):match("^storage_tier:(%d+)$")
+            local rack_tier = tostring(reason):match("^rack_tier:(%d+)$")
             local explanation = storage_tier and t.storage_tier(storage_tier)
+              or (rack_tier and t.rack_tier(rack_tier))
               or (reason == "storage_slot" and t.storage_slot) or tostring(reason)
             row.TipText = row.TipText .. " · " .. explanation
           elseif raw < 0 then
@@ -489,7 +491,7 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   infra_chip(page.InfraNet, infra.data_src == "None" or infra.outage == true
     or (tf ~= nil and (tf.net or 1) < 1), t.infra_net, U.color("Danger"))
   infra_chip(page.NoParts, #(rack.parts or {}) == 0, t.no_parts, U.color("Warning"))
-  infra_chip(page.NoProject, entry.mode ~= "array" and infra.project ~= nil and infra.project < 0, t.no_project, U.color("TextSubtle"))
+  infra_chip(page.NoProject, entry.mode ~= "array" and infra.mode == 0 and infra.project ~= nil and infra.project < 0, t.no_project, U.color("TextSubtle"))
   Uset(page.Sell.Text, page.Sell.Cache, "sell", sell_armed and t.sell_confirm or t.sell)
   local money_value = tostring(money_text or ""):match("(%d[%d%s]*)%s*%$") or tostring(money_text or "")
   Uset(page.StatMoney.Value, page.StatMoney.Cache, "v", (money_value:gsub("%s+$", "")))

@@ -456,19 +456,26 @@ end
 
 -- Pyta BuildLimit.can_mount_part (DCT.import, api.lua:250-252). Zwraca true albo false i tekst powodu.
 -- Brak BuildLimit albo brak can_mount_part: bez weta, bez błędu.
+-- Blokada tieru szafy (wszystkie kategorie): gra cicho odrzuca RPC montażu części o tierze
+-- wyższym niż tier szafy (T5 do szafy T2) — menu czeka do timeoutu; bez wysyłania RPC odmawiamy od razu.
 function Parts.veto(rack, def, slot)
   local info = Parts.info(def)
-  if info and (info.category == "drive" or info.category == "ctrl") then
-    local class = try(function() return rack:GetClass():GetFName():ToString() end)
-    local tier = class and tonumber(class:match("StorageRackS(%d+)")) or nil
-    if not tier then tier = try(function() return tonumber(rack:GetRackTier()) end) end
+  if info then
+    local tier = try(function() return tonumber(rack:GetRackTier()) end)
+    if not tier or tier < 1 then
+      local class = try(function() return rack:GetClass():GetFName():ToString() end)
+      tier = class and tonumber(class:match("StorageRackS(%d+)")) or nil
+    end
     if not tier or tier < 1 then
       local placed = rack_entry(rack)
       local name = placed and short(placed.Definition)
       tier = name and tonumber(name:match("StorageRackS(%d+)")) or nil
     end
-    if info.tier and tier and info.tier > tier then return false, "storage_tier:" .. info.tier end
-    if valid(slot) then
+    if info.tier and tier and info.tier > tier then
+      local key = (info.category == "drive" or info.category == "ctrl") and "storage_tier" or "rack_tier"
+      return false, key .. ":" .. info.tier
+    end
+    if (info.category == "drive" or info.category == "ctrl") and valid(slot) then
       local name = try(function() return slot:GetFName():ToString() end)
       if name and slot_category(name) ~= info.category then return false, "storage_slot" end
     end

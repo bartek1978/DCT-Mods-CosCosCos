@@ -545,7 +545,9 @@ function Game.rack_state(ref, entry)
   -- (awaria 2026-12-19 ~22:50, AV read 0xffff…, tuż po wejściu na listę).
   if not valid(ref) then return st end
   pcall(function() st.power = ref:IsPoweredOn() == true end)
-  pcall(function() st.mode = tonumber(ref:GetRackMode()) end)
+  pcall(function() st.mode = tonumber(ref.RackMode) end)
+  if st.mode == nil then pcall(function() st.mode = tonumber(ref:GetRackMode()) end) end
+  pcall(function() st.pending_mode = tonumber(ref.PendingRackMode) end)
   pcall(function() st.group = tonumber(ref:GetRackGroup()) end)
   -- Infrastruktura jak w chipach natywnego menu (Zasilanie/Powietrze/Sieć) i przyczyna throttlingu:
   -- źródła zwracają „None”, gdy czegoś brakuje; GetThrottleInfo ma współczynniki 0..1 i powód.

@@ -1,0 +1,60 @@
+{
+  "patches": [
+    {
+      "name": "Dedicated platform payment",
+      "find": "49 8B 8F C8 04 00 00 49 8B 87 B0 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 70 AE 0D 00 84 C0 75 21 F2 0F 10 8B E8 01 00 00 0F",
+      "offset": 0,
+      "expect": "49 8B 8F C8 04 00 00 49 8B 87 B0 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 70 AE 0D 00 84 C0 75 21",
+      "replace": "49 8B 8F C8 04 00 00 49 8B 87 B0 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 70 AE 0D 00 84 C0 75 21"
+    },
+    {
+      "name": "Read saved current workload",
+      "find": "80 F9 02 77 0E 88 8B D2 05 00 00 88 8B D3 05 00",
+      "offset": 2,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Read saved pending workload",
+      "find": "3C 02 77 17 3A 83 D2 05 00 00 74 0F 83 BB B4 04 00 00 FF",
+      "offset": 1,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Permit AI workload RPC",
+      "find": "41 80 FE 02 76 13 4C 8D 0D ?? ?? ?? ?? 4C 8D 05",
+      "offset": 3,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Permit AI workload assignment",
+      "find": "40 80 FF 02 0F 87 89 00 00 00 0F B6 83 D2 05 00 00",
+      "offset": 3,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Permit AI workload group RPC",
+      "find": "40 80 FF 02 76 1C 4C 8D 0D",
+      "offset": 3,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Use dedicated capacity in status",
+      "find": "76 3B E8 ?? ?? ?? ?? 4C 89 64 24 30 48",
+      "offset": 0,
+      "expect": "76 3B",
+      "replace": "76 3B"
+    },
+    {
+      "name": "Permit AI selection in rack menu",
+      "find": "41 80 FD 02 0F 87 B0 02 00 00 C7 44 24 40 FF FF FF",
+      "offset": 3,
+      "expect": "02",
+      "replace": "02"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "AIPlatformManager",
+  "name": "AI Platform Manager",
+  "version": "1.0.1",
+  "author": "CosCosCos",
+  "description": "Adds AI Platform Manager to Agent Ops and AI Platform as a fourth rack workload in the rack menu. Supports direct assignment from Projects or Mining. Game build 27671594 (1.0.3), ModKit 0.8.4. Approve code changes, disable AI Platform Control and restart. Requirements: game 1.0.3+; community DCT ModKit (UE4SS, 0.8.4+) installed — the data files load without it, but every feature needs UE4SS + DCT ModKit; allow the mod's code changes when the game asks. Mod page and updates: github.com/bartek1978/DCT-Mods-CosCosCos. Tested only on the vanilla version of the game. Install and update this mod from Steam Workshop — the Steam version is the base; don't mix it with copies from ModRack Launcher or GitHub.",
+  "min_modkit": "0.8.4",
+  "game_version": "1.0.3",
+  "gameplay": true,
+  "tags": [
+    "Systems",
+    "QoL",
+    "Tweaks"
+  ],
+  "multiplayer": "host_only",
+  "descriptions": {
+    "pl": "Dodaje AI Platform Manager do Agent Ops oraz AI Platform jako czwarty tryb pracy racka w menu racków. Obsługuje bezpośrednie przypisanie z Projects lub Mining. Build gry 27671594 (1.0.3), ModKit 0.8.4. Zatwierdź zmiany kodu, wyłącz AI Platform Control i uruchom ponownie. Wymagania: gra 1.0.3+; zainstalowany community ModKit DCT (UE4SS, 0.8.4+) — same dane działają bez niego, pełne funkcje wymagają ModKitu; gdy gra zapyta, zatwierdź zmiany kodu moda. Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos. Testowane tylko na czystej wersji gry. Instaluj i aktualizuj tego moda ze Steam Workshop — wersja Steam jest podstawowa; nie mieszaj jej z kopiami z ModRack Launchera ani GitHuba."
+  }
+}

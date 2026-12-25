@@ -1,5 +1,17 @@
 # Difficulty & Earnings changelog
 
+## 1.0.1
+
+- Code patches ported to the game build of 2026-12-25: the constants block, the payouts
+  multiplier and the per-site earnings scalings (Agent Ops cards, company menu, HUD net
+  earnings, update wizard rate, estimated-total-revenue label) all verified unique in the
+  new executable.
+- Dropped until re-derived: the injected forecast rows in the product wizard, scaled
+  formatted averages in plan screens and overview tooltips, and scaled update toasts.
+## Difficulty & Earnings 1.0.0
+
+- Dostosowanie do gry 1.0.3 (build 27671594) i publikacji w Steam Workshop: dopisanie pól metadanych mod.json (`game_version`, `gameplay`, `tags`), bez zmian mechanik ani wartości ustawień.
+
 ## Difficulty & Earnings 0.3.19
 
 - Fix Agent Ops net-income tooltip: scale product revenue only, preserving the game conversion for AI Platform and mining income that already use scaled game prices.

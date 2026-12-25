@@ -12,7 +12,7 @@ local Plan = require("plan")
 local Texts = require("texts")
 local Console = require("console")
 
-local VERSION = "0.1.3"
+local VERSION = "0.1.4"
 local DEFAULTS = { lang = "en", trace = false }
 local cfg = DCT.config(DEFAULTS)
 

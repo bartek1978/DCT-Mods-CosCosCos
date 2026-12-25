@@ -216,7 +216,7 @@ function View.fill(page, rows, money, t_rack)
         chip(4, st.power_src ~= nil and st.power_src ~= "None" and tf ~= nil and (tf.power or 1) < 1,
           t_rack.power_low)
         chip(5, e.parts_n ~= nil and e.parts_n == 0, t_rack.no_parts)
-        chip(6, e.mode ~= "array" and st.project ~= nil and st.project < 0, t_rack.no_project)
+        chip(6, e.mode ~= "array" and st.mode == 0 and st.project ~= nil and st.project < 0, t_rack.no_project)
       end
       row.Shown = true
       U.show(row.Root, true)
