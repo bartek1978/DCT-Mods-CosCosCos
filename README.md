@@ -4,11 +4,11 @@ Five independent, unofficial host-side mods. Install any combination. Each requi
 
 | Mod | Source version | Features |
 | --- | --- | --- |
-| [Difficulty & Earnings](HardMode/) | 1.0.0 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
+| [Difficulty & Earnings](HardMode/) | 1.0.2 | Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. |
 | [Level-Based Build Limits](BuildLimit/) | 1.0.0 | Set how many racks, workstations, bot stations, cooling units and power sources each company level allows. Adjust drone capacity, order sizes, stock limits and unlock levels. |
-| [Upgrade All](modUpgradeAll/) | 1.0.0 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), and a rack list with problem chips. Bulk upgrades are marked Coming soon. |
+| [Upgrade All](modUpgradeAll/) | 1.0.1 | One console tab to manage every rack: a game-style per-rack equipment menu (mount, buy, sell or downgrade parts, power, mode, group, rack upgrades), and a rack list with problem chips. Bulk upgrades are marked Coming soon. |
 | [Rack Cable Groups](DistributorGroups/) | 1.0.0 | Assign distributors to groups A–F. Connect a single rack socket or all required utilities in the selected group, including power, network, cooling and drainage. |
-| [AI Platform Manager](AIPlatformManager/) | 1.0.0 | Adds AI Platform Manager to Agent Ops and AI Platform as a fourth rack workload in the rack menu. Supports direct assignment from Projects or Mining. Ships with a native DLL (manager.dll) for routing. |
+| [AI Platform Manager](AIPlatformManager/) | 1.0.1 | Adds AI Platform Manager to Agent Ops and AI Platform as a fourth rack workload in the rack menu. Supports direct assignment from Projects or Mining. Ships with a native DLL (manager.dll) for routing. |
 
 ## Installation
 

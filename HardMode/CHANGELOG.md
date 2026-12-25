@@ -1,5 +1,13 @@
 # Difficulty & Earnings changelog
 
+## 1.0.2
+
+- Restored the patches dropped in 1.0.1, re-derived for the game build of 2026-12-25:
+  draft forecast rows in the product update wizard (with Polish labels), scaled formatted
+  averages on the plan screens and update wizard, overview tooltips, scaled update toasts
+  and the Market aggregate revenue readout.
+- All 30 patch patterns verified unique against the new executable; runtime constants are
+  still generated per difficulty factor and language by the mod itself.
 ## 1.0.1
 
 - Code patches ported to the game build of 2026-12-25: the constants block, the payouts
