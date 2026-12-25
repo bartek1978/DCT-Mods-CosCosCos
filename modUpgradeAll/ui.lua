@@ -44,6 +44,8 @@ local function make(D)
     AccentBright = { R = 0.051, G = 0.515, B = 1, A = 1 }, Success = { R = 0.034, G = 0.651, B = 0.188, A = 1 },
     Warning = { R = 1, G = 0.552, B = 0.047, A = 1 }, Danger = { R = 1, G = 0.156, B = 0.156, A = 1 },
     Money = { R = 0.051, G = 0.831, B = 0.352, A = 1 },
+    -- tekst na jasnym akcencie: ciemny #040E1E (rack-menu-spec.md §3); sRGB->liniowe jak wyżej
+    TextOnBright = { R = 0.0012, G = 0.0044, B = 0.0130, A = 1 },
   }
   local FALLBACK_SIZE = {
     CornerRadius = 12, SmallCornerRadius = 8, ChipRadius = 6, ControlHeight = 44, ControlHeightSmall = 34,
@@ -66,7 +68,9 @@ local function make(D)
   U.GLYPH = {
     cpu = 0xE322, gpu = 0xE30D, ram = 0xE8EC, psu = 0xE1A3, drive = 0xE875, ctrl = 0xE322, water = 0xEFD8, drain = 0xEFD8, array = 0xE875, rack = 0xE1A1,
     power = 0xE8AC, bolt = 0xEA0B, money = 0xE850, pencil = 0xE3C9, lock = 0xE897, unlock = 0xE898,
-    plus = 0xE145, up = 0xE5D8, left = 0xE5CB, right = 0xE5CC, close = 0xE5CD, check = 0xE5CA,
+    plus = 0xE145, up = 0xE5D8, down = 0xE5DB, left = 0xE5CB, right = 0xE5CC, close = 0xE5CD, check = 0xE5CA,
+    -- air/water/drain celowo jeden glif 0xEFD8 (kropla): arkusz glifów gry 1.0.2 nie ma osobnych
+    -- znaków dla powietrza i odpływu; rozróżniają tylko napisy chipów (view_list, view_rack).
     warn = 0xE002, alert = 0xE000, air = 0xEFD8, net = 0xEB2F, project = 0xEB9B, info = 0xE88E,
     cloud = 0xE2BD, platform = 0xE322, clock = 0xE8B5, home = 0xE88A, list = 0xE1DB, chart = 0xE6E1, settings = 0xE031,
   }

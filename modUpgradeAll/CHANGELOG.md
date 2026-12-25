@@ -1,3 +1,6 @@
+## 1.0.2
+
+- Reworked the Agent Ops tab: game-style tab bar with F_DCT_Icons glyphs and clearer EN/PL labels.
 # Upgrade All changelog
 
 ## Upgrade All 1.0.1

@@ -5,7 +5,7 @@ return function(api)
     local pl = DCT.language() == "pl"
     local function tr(en,polish) return pl and polish or en end
     local title = "AI Platform Manager"
-    local subtitle = tr("Dedicated AI workload, rack groups and model", "Oddzielna produkcja AI, grupy rackÄ‚Ĺ‚w i model")
+    local subtitle = tr("Dedicated AI workload, rack groups and model", "Oddzielna produkcja AI, grupy racków i model")
     local S = {mode="racks",rows={},buttons={}}
     local seq=0
     local stamp=tostring(os.time()).."_"..tostring(math.floor(os.clock()*1000))
@@ -40,19 +40,61 @@ return function(api)
         return ui.box(outer,fill or (panel and panel.fill) or style.InputFill,
             outline or (panel and panel.outline) or style.InputOutline,style.CornerRadius or 12,1,margin or pad(14,12,14,12))
     end
-    local function action(outer,value,fn,primary)
-        local style=ui.style();local base=style.buttons and style.buttons[primary and 0 or 1]
+    local function glyphText(outer,glyph,size,color)
+        local t=label(outer,utf8.char(glyph),size,color,"Regular")
+        local ok,err=pcall(function()
+            local font=StaticFindObject("/Game/DCT/UI/Fonts/F_DCT_Icons.F_DCT_Icons")
+            assert(valid(font),"icon font not found")
+            t.Font.FontObject=font;t.Font.TypefaceFontName=FName("Regular")
+        end)
+        if not ok then DCT.warn("AI Platform: icon font unavailable, glyph 0x%X stays text (%s)",glyph,tostring(err)) end
+        return t
+    end
+    local function tint(t,color) if valid(t) then try(function() t:SetColorAndOpacity({SpecifiedColor=color,ColorUseRule=0}) end) end end
+    local function action(outer,value,fn,primary,kind,icon)
+        local style=ui.style();local tab=kind=="tab"
+        local base=style.buttons and style.buttons[tab and 2 or (primary and 0 or 1)]
         local fill=base and base.fill or (primary and style.Accent or style.InputFill)
         local hover=base and base.hover or style.AccentBright
         local box=ui.box(outer,fill,base and base.outline or style.InputOutline,style.SmallCornerRadius or 8,1,pad(12,9,12,9))
-        local caption=label(outer,value,style.BodySize or 17,base and base.text or style.Text,"SemiBold")
-        box:SetContent(caption);box:SetHorizontalAlignment(2);box:SetVisibility(0)
-        return {box=box,label=caption,run=fn,fill=fill,hover=hover,selected=false,last=nil}
+        local caption=label(outer,value,tab and (style.SmallSize or 15) or (style.BodySize or 17),base and base.text or style.Text,"SemiBold")
+        local glyph
+        local content
+        if icon then
+            glyph=glyphText(outer,icon,tab and 20 or 16,style.TextSubtle)
+            local line=new("HorizontalBox",outer)
+            row(line,glyph,nil,pad(0,0,8,0))
+            row(line,caption)
+            content=line
+        else
+            content=caption
+        end
+        -- Hover/selected jako nakładka: kolory Bordera ustawiane tylko przed
+        -- pokazaniem (rack-menu-spec.md §1); w runtime przełączamy widoczność.
+        -- Podświetlenie dodane PIERWSZE, więc rysuje się POD treścią przycisku.
+        local overlay=new("Overlay",outer)
+        -- tylko tło: bez obrysu (przezroczysty), żeby nie dublować obrysu boxa
+        local hl=ui.box(outer,hover,{R=0,G=0,B=0,A=0},style.SmallCornerRadius or 8,1,pad(0,0,0,0))
+        hl:SetVisibility(1)
+        overlay:AddChildToOverlay(hl)
+        local slot=overlay:AddChildToOverlay(content);slot:SetHorizontalAlignment(2);slot:SetVerticalAlignment(2)
+        box:SetContent(overlay)
+        box:SetHorizontalAlignment(2);box:SetVisibility(0)
+        return {box=box,hl=hl,label=caption,glyph=glyph,tab=tab,glyphColor=base and base.text or style.Text,
+            text=base and base.text or style.Text,run=fn,fill=fill,hover=hover,selected=false,last=nil}
     end
     local function paint(button,on)
         if not button or not valid(button.box) then return end
         if button.last==on then return end
-        button.last=on;button.box:SetBrushColor(on and button.hover or button.fill)
+        button.last=on
+        if valid(button.hl) then button.hl:SetVisibility(on and 0 or 1) end
+        local st=ui.style()
+        if button.tab then
+            tint(button.label,on and st.AccentBright or button.text)
+            if button.glyph then tint(button.glyph,on and st.AccentBright or st.TextSubtle) end
+        elseif button.glyph then
+            tint(button.glyph,on and st.AccentBright or button.glyphColor)
+        end
     end
     local function hover(w) return valid(w) and try(function() return w:IsHovered() end)==true end
     local function console()
@@ -95,12 +137,12 @@ return function(api)
         if S.tab and id(try(function() return S.tab.root:GetParent() end))==id(group) then return true end
         local outer=group:GetOuter();local style=ui.style()
         local root=new("SizeBox",outer);root:SetHeightOverride(math.max(42,try(function() return last:GetDesiredSize().Y end) or 42))
-        local button=action(outer,title,nil,false)
+        local button=action(outer,title,nil,false,"tab",0xE2BD)
         button.box:SetHorizontalAlignment(0)
-        local navLine=new("HorizontalBox",outer);button.box:SetContent(navLine)
-        row(navLine,button.label,1)
         root:SetContent(button.box);local slot=group:AddChildToVerticalBox(root)
-        slot:SetPadding(pad(0,2,0,2));root:SetVisibility(0)
+        local nativePad=try(function() return last.Slot.Padding end)
+        slot:SetPadding(nativePad and pad(nativePad.Left,nativePad.Top,nativePad.Right,nativePad.Bottom) or pad(0,2,0,2))
+        root:SetVisibility(0)
         S.tab={root=root,button=button,group=group}
         return true
     end
@@ -131,6 +173,19 @@ return function(api)
                 proxy:SetText(FText(previous));h[field]=proxy
                 if id(h[field])==id(proxy) then S.header[field]={real=visible,proxy=proxy,previous=previous};text(visible,value) end
             end
+        end
+        local glyph=try(function() return h.TileGlyph end)
+        if valid(glyph) then
+            local ok,err=pcall(function()
+                local font=StaticFindObject("/Game/DCT/UI/Fonts/F_DCT_Icons.F_DCT_Icons")
+                assert(valid(font),"icon font not found")
+                glyph:SetText(FText(utf8.char(0xE2BD)))
+                glyph.Font.FontObject=font
+                glyph.Font.TypefaceFontName=FName("Regular")
+                glyph.Font.Size=22
+                glyph:SetColorAndOpacity({SpecifiedColor=ui.style().AccentBright,ColorUseRule=0})
+            end)
+            if not ok then DCT.warn("AI Platform: header TileGlyph not styled (%s)",tostring(err)) end
         end
     end
     local function returnHeader(c)
@@ -163,18 +218,21 @@ return function(api)
         local nextId=ids[(at-1+direction)%#ids+1];local ok,msg=api.setModel(nextId);notify(ok,msg)
     end
     local function selectMode(mode) S.mode=mode;refresh() end
-    local function appendAction(parent,outer,value,fn,weight,primary)
-        local a=action(outer,value,fn,primary);row(parent,a.box,weight,pad(3,0,3,0));S.buttons[#S.buttons+1]=a;return a
+    local function appendAction(parent,outer,value,fn,weight,primary,kind,icon)
+        local a=action(outer,value,fn,primary,kind,icon);row(parent,a.box,weight,pad(3,0,3,0));S.buttons[#S.buttons+1]=a;return a
     end
-    local function kpi(parent,outer,caption,color,isModel)
+    local function kpi(parent,outer,caption,color,isModel,icon)
         local st=ui.style();local container=card(outer);local stack=new("VerticalBox",outer)
-        col(stack,label(outer,caption,st.SmallSize or 15,st.TextSubtle,"SemiBold"))
-        local value=label(outer,"Ă˘â‚¬â€ť",st.PageTitleSize or 24,color,"Bold")
+        local head=new("HorizontalBox",outer)
+        if icon then row(head,glyphText(outer,icon,20,st.TextSubtle),nil,pad(0,0,8,0)) end
+        row(head,label(outer,caption,st.SmallSize or 15,st.TextSubtle,"SemiBold"))
+        col(stack,head)
+        local value=label(outer,"—",st.PageTitleSize or 24,color,"Bold")
         if isModel then
             local controls=new("HorizontalBox",outer)
-            appendAction(controls,outer,"Ă˘â‚¬Ä…",function() pickModel(-1) end,nil,false)
+            appendAction(controls,outer,"",function() pickModel(-1) end,nil,false,nil,0xE5CB)
             row(controls,value,1,pad(5,0,5,0))
-            appendAction(controls,outer,"Ă˘â‚¬Ĺź",function() pickModel(1) end,nil,false)
+            appendAction(controls,outer,"",function() pickModel(1) end,nil,false,nil,0xE5CC)
             col(stack,controls,false,pad(0,7,0,0))
         else col(stack,value,false,pad(0,8,0,0)) end
         local hint=label(outer,"",st.CaptionSize or 13,st.TextMuted,"Regular");col(stack,hint,false,pad(0,5,0,0))
@@ -188,27 +246,27 @@ return function(api)
         local body=new("VerticalBox",tree);root:SetContent(body)
         local cards=new("HorizontalBox",tree);col(body,cards,false,pad(0,0,0,18))
         S.buttons={};S.rows={};S.kpis={
-            supply=kpi(cards,tree,tr("Supply","PodaÄąÄ˝"),st.AccentBright,false),
-            served=kpi(cards,tree,tr("Served","ObsÄąâ€šuÄąÄ˝one"),st.Success,false),
-            unused=kpi(cards,tree,tr("Unused","Niewykorzystane"),st.Text,false),
-            model=kpi(cards,tree,tr("Model","Model"),st.AccentBright,true),
+            supply=kpi(cards,tree,tr("Supply","Podaż"),st.AccentBright,false,0xEA0B),
+            served=kpi(cards,tree,tr("Served","Obsłużone"),st.Success,false,0xE6E1),
+            unused=kpi(cards,tree,tr("Unused","Niewykorzystane"),st.Text,false,0xE850),
+            model=kpi(cards,tree,tr("Model","Model"),st.AccentBright,true,0xE031),
         }
         local tabs=new("HorizontalBox",tree);col(body,tabs,false,pad(0,0,0,10))
-        S.rackTab=appendAction(tabs,tree,tr("Racks","Racki"),function() selectMode("racks") end,nil,true)
-        S.groupTab=appendAction(tabs,tree,tr("Groups","Grupy"),function() selectMode("groups") end,nil,true)
+        S.rackTab=appendAction(tabs,tree,tr("Racks","Racki"),function() selectMode("racks") end,nil,false,"tab",0xE1A1)
+        S.groupTab=appendAction(tabs,tree,tr("Groups","Grupy"),function() selectMode("groups") end,nil,false,"tab",0xE1DB)
         local spacer=new("Spacer",tree);row(tabs,spacer,1)
         appendAction(tabs,tree,tr("Release all","Zwolnij wszystkie"),function()
             local n,failed=0,0
             for _,r in ipairs(api.racks()) do if r.assigned then local ok=api.setRack(r.address,false);if ok then n=n+1 else failed=failed+1 end end end
-            notify(failed==0,(tr("Released %d, failed %d","Zwolniono %d, bÄąâ€šĂ„â„˘dy %d")):format(n,failed))
-        end,nil,false)
+            notify(failed==0,(tr("Released %d, failed %d","Zwolniono %d, błędy %d")):format(n,failed))
+        end,nil,false,nil,0xE5CD)
         S.notice=label(tree,"",st.BodySize or 17,st.TextSubtle,"Regular");col(body,S.notice,false,pad(0,0,0,8))
         local tableHead=card(tree,nil,nil,pad(12,10,12,10));local headerLine=new("HorizontalBox",tree);tableHead:SetContent(headerLine)
         S.head={};local sizes={2,1.3,1.2,1.35,1.1}
         for i=1,5 do local t=label(tree,"",st.SmallSize or 15,st.TextMuted,"SemiBold");row(headerLine,t,sizes[i],pad(3,0,3,0));S.head[i]=t end
         col(body,tableHead,false,pad(0,0,0,5))
         local scroll=new("ScrollBox",tree);col(body,scroll,true)
-        S.table=scroll;S.tree=tree;S.page=w;S.holder=putPage(c,w);w:SetVisibility(4)
+        S.table=scroll;S.tree=tree;S.page=w;S.holder=putPage(c,w);w:SetVisibility(0)
     end
     local function createTableRow()
         local st=ui.style();local tree=S.tree
@@ -233,9 +291,9 @@ return function(api)
         table.sort(out,function(a,b) return a.id<b.id end);return out
     end
     local function rackStatus(r)
-        if r.assigned then return r.mode==3 and tr("AI Platform","Platforma AI") or tr("Switching","PrzeÄąâ€šĂ„â€¦czanie") end
-        if r.idle then return r.rate>0 and tr("Available","DostĂ„â„˘pny") or tr("Offline","Bez produkcji") end
-        return ({[0]=tr("Projects","Projekty"),[1]=tr("Mining","Kopanie"),[2]=tr("Cloud","Chmura")})[r.mode] or tr("Busy","ZajĂ„â„˘ty")
+        if r.assigned then return r.mode==3 and tr("AI Platform","Platforma AI") or tr("Switching","Przełączanie") end
+        if r.idle then return r.rate>0 and tr("Available","Dostępny") or tr("Offline","Bez produkcji") end
+        return ({[0]=tr("Projects","Projekty"),[1]=tr("Mining","Kopanie"),[2]=tr("Cloud","Chmura")})[r.mode] or tr("Busy","Zajęty")
     end
     refresh=function()
         if not S.active or not valid(S.page) then return end
@@ -244,13 +302,13 @@ return function(api)
         text(S.kpis.served.value,("%.1f tok/s"):format(v.served or 0))
         text(S.kpis.served.hint,("$%.0f/min"):format(v.revenue or 0))
         text(S.kpis.unused.value,("%.1f tok/s"):format(math.max(0,(v.supply or 0)-(v.served or 0))))
-        text(S.kpis.model.value,(v.model and #v.model>0) and v.model or "Ă˘â‚¬â€ť")
-        text(S.kpis.model.hint,v.selectedModel==-1 and tr("Best automatically","Najlepszy automatycznie") or tr("Selected manually","Wybrany rĂ„â„˘cznie"))
+        text(S.kpis.model.value,(v.model and #v.model>0) and v.model or "—")
+        text(S.kpis.model.hint,v.selectedModel==-1 and tr("Best automatically","Najlepszy automatycznie") or tr("Selected manually","Wybrany ręcznie"))
         local header=S.mode=="groups" and {tr("Group","Grupa"),tr("Racks","Racki"),tr("Output","Produkcja"),tr("Assigned","Przypisane"),tr("AI Platform","Platforma AI")} or {tr("Rack","Rack"),tr("Group","Grupa"),tr("Output","Produkcja"),tr("Workload","Tryb"),tr("AI Platform","Platforma AI")}
         for i,t in ipairs(header) do text(S.head[i],t) end
         local rows=v.ready and api.racks() or {}
         for _,r in ipairs(rows) do if r.assigned then count=count+1 end end
-        text(S.kpis.supply.hint,(tr("%d assigned racks","%d przypisanych rackÄ‚Ĺ‚w")):format(count))
+        text(S.kpis.supply.hint,(tr("%d assigned racks","%d przypisanych racków")):format(count))
         text(S.notice,v.ready and tr("Assign idle racks or groups to the platform.","Przypisz wolne racki lub grupy do platformy.") or (v.error or tr("Routing inactive","Przekazywanie nieaktywne")))
         if S.mode=="groups" then rows=groupRows(rows) end
         for i,r in ipairs(rows) do
@@ -259,10 +317,10 @@ return function(api)
             if S.mode=="groups" then
                 data={api.groupName(r.id),r.count,("%.1f tok/s"):format(r.rate),("%d / %d"):format(r.assigned,r.count)}
                 local on=r.assigned==0;button=on and tr("Assign","Przypisz") or tr("Release","Zwolnij")
-                click=function() local n,skipped=api.setGroup(r.id,on);notify(n>0,(tr("Changed %d; skipped %d","Zmieniono %d; pominiĂ„â„˘to %d")):format(n,skipped)) end
+                    click=function() local n,skipped=api.setGroup(r.id,on);notify(n>0,(tr("Changed %d; skipped %d","Zmieniono %d; pominięto %d")):format(n,skipped)) end
             else
                 data={r.name,api.groupName(r.group),("%.1f tok/s"):format(r.rate),rackStatus(r)}
-                button=r.assigned and tr("Release","Zwolnij") or (r.idle and tr("Assign","Przypisz") or "Ă˘â‚¬â€ť")
+                button=r.assigned and tr("Release","Zwolnij") or (r.idle and tr("Assign","Przypisz") or "—")
                 if r.assigned or r.canAssign then click=function() local ok,msg=api.setRack(r.address,not r.assigned);notify(ok,msg) end end
             end
             for c,value in ipairs(data) do text(view.columns[c],value) end
@@ -283,7 +341,7 @@ return function(api)
             returnHeader(c)
             if not foreign then
                 c.Pages:SetVisibility(saved.visibility)
-                local changed=moved or try(function() return c:GetPage() end)~=saved.page
+                local changed=moved or id(try(function() return c:GetPage() end))~=id(saved.page)
                 for _,entry in ipairs(saved.native) do
                     if valid(entry.widget) then
                         if entry.opacity~=nil then try(function() entry.widget.SelectedBar:SetRenderOpacity(entry.opacity) end) end
@@ -344,7 +402,7 @@ return function(api)
             if not navTab(c) then return end
             if clickPending then clickPending=false;onClick(c) end
             if not S.active then paint(S.tab.button,hover(S.tab.button.box));return end
-            if not valid(S.page) or not valid(S.page:GetParent()) or not keepHeader(c) or try(function() return c:GetPage() end)~=S.saved.page then release(true);return end
+            if not valid(S.page) or not valid(S.page:GetParent()) or not keepHeader(c) or id(try(function() return c:GetPage() end))~=id(S.saved.page) then release(true);return end
             if c.Pages:GetVisibility()~=1 then c.Pages:SetVisibility(1) end
             for _,b in ipairs(S.buttons) do paint(b,b.selected or hover(b.box)) end
             for _,r in ipairs(S.rows) do paint(r.button,r.click and hover(r.button.box)) end

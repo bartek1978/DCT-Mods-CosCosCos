@@ -17,7 +17,8 @@ function Texts.money(n) return fmt(n) .. " $" end
 function Texts.status_kind(s)
   s = tostring(s or "")
   local first = s:match("^(%S+)") or ""
-  local BUSY = { ["◐"] = true, ["◓"] = true, ["◑"] = true, ["◒"] = true, ["Installing:"] = true, ["Montuję:"] = true }
+  -- klatki kręcika spin (ASCII, patrz Texts.en/texts.pl.spin) + napisy rozpoczętego montażu
+  local BUSY = { ["|"] = true, ["/"] = true, ["-"] = true, ["\\"] = true, ["Installing:"] = true, ["Montuję:"] = true }
   local DONE = { ["Installed:"] = true, ["Zamontowano:"] = true }
   local BAD = { ["Not"] = true, ["Nie"] = true, ["Refused:"] = true, ["Odmowa:"] = true, ["Timeout"] = true,
     ["Czas"] = true, ["Could"] = true, ["Brak"] = true }
@@ -127,7 +128,9 @@ Texts.en = {
     cat = { cpu = "CPU", gpu = "GPU", ram = "RAM", psu = "PSU" },
     slot_empty = "Empty",
     pick_title = function(l) return "PICK A PART FOR " .. tostring(l):upper() end,
-    spin = { "◐", "◓", "◑", "◒" },
+    -- ASCII, nie glify ◐◓◑◒: te znaków nie ma w foncie tekstu gry (pusty kwadrat; ten tekst
+    -- dostaje style.font, nie F_DCT_Icons — wzorzec jak przy ikonie zakładki w console.lua).
+    spin = { "|", "/", "-", "\\" },
     waiting = function(phase, name, slot, secs)
       local where = slot and (" in " .. tostring(slot)) or ""
       if phase == "swap" then return "Removing the old part: " .. tostring(name) .. where .. " · " .. secs .. " s" end
@@ -310,7 +313,8 @@ Texts.pl = {
     cat = { cpu = "CPU", gpu = "GPU", ram = "RAM", psu = "PSU" },
     slot_empty = "Puste",
     pick_title = function(l) return "WYBIERZ CZĘŚĆ: " .. tostring(l):upper() end,
-    spin = { "◐", "◓", "◑", "◒" },
+    -- ASCII zamiast ◐◓◑◒: brak tych znaków w foncie tekstu gry daje pusty kwadrat (jak wyżej, EN).
+    spin = { "|", "/", "-", "\\" },
     waiting = function(phase, name, slot, secs)
       local where = slot and (" w " .. tostring(slot)) or ""
       if phase == "swap" then return "Usuwam starą część: " .. tostring(name) .. where .. " · " .. secs .. " s" end

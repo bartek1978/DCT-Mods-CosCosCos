@@ -1,7 +1,7 @@
 {
   "id": "modUpgradeAll",
   "name": "Upgrade All",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "CosCosCos",
   "game_version": "1.0.3",
   "gameplay": true,
@@ -10,9 +10,9 @@
     "Tweaks",
     "Machines"
   ],
-  "description": "An Upgrade All tab in the Agent Ops console (works on every console TV): a detailed list of racks and disk arrays, a per-rack equipment menu in the game's own visual style (mount, buy, sell or downgrade parts; power on/off; mode and group; rack upgrades), with bulk upgrades marked Coming soon. Shows each rack's power balance, missing power/air/network problems and part requirements (RAM, company level). Upgrades and purchases still use the game's own RPC and prices. Requirements: game 1.0.3+; community DCT ModKit (UE4SS, 0.8.4+) installed — the data files load without it, but every feature needs UE4SS + DCT ModKit; allow the mod's code changes when the game asks. Mod page and updates: github.com/bartek1978/DCT-Mods-CosCosCos. Tested only on the vanilla version of the game. Install and update this mod from Steam Workshop — the Steam version is the base; don't mix it with copies from ModRack Launcher or GitHub.",
+  "description": "An Upgrade All tab in the Agent Ops console (works on every console TV): a detailed list of racks and disk arrays, a per-rack equipment menu in the game's own visual style (mount, buy, sell or downgrade parts; power on/off; mode and group; rack upgrades), with bulk upgrades marked Coming soon. Shows each rack's power balance, missing power/air/network problems and part requirements (RAM, company level). Upgrades and purchases still use the game's own RPC and prices. Requirements: game 1.0.3+; community DCT ModKit (UE4SS, 0.8.4+) installed — the data files load without it, but every feature needs UE4SS + DCT ModKit; allow the mod's code changes when the game asks. Mod page and updates: github.com/bartek1978/DCT-Mods-CosCosCos. Tested only on the vanilla version of the game. Install and update this mod from GitHub (github.com/bartek1978/DCT-Mods-CosCosCos) — the GitHub version is the base; don't mix it with copies from ModRack Launcher.",
   "descriptions": {
-    "pl": "Zakładka Upgrade All w konsoli Agent Ops (działa na każdym telewizorze): szczegółowa lista szaf rack i macierzy dyskowych, menu sprzętu pojedynczej szafy w stylistyce gry (montaż, kupno, sprzedaż lub zejście na tańszą część; zasilanie; tryb i grupa; ulepszenia szafy) oraz przycisk ulepszeń zbiorczych oznaczony Coming soon. Pokazuje bilans mocy szafy, chipy problemów (prąd/powietrze/sieć, brak projektu) i wymagania części (RAM, poziom firmy). Zakupy i ulepszenia robi gra, własnym RPC i za własne ceny. Wymagania: gra 1.0.3+; zainstalowany community ModKit DCT (UE4SS, 0.8.4+) — same dane działają bez niego, pełne funkcje wymagają ModKitu; gdy gra zapyta, zatwierdź zmiany kodu moda. Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos. Testowane tylko na czystej wersji gry. Instaluj i aktualizuj tego moda ze Steam Workshop — wersja Steam jest podstawowa; nie mieszaj jej z kopiami z ModRack Launchera ani GitHuba."
+    "pl": "Zakładka Upgrade All w konsoli Agent Ops (działa na każdym telewizorze): szczegółowa lista szaf rack i macierzy dyskowych, menu sprzętu pojedynczej szafy w stylistyce gry (montaż, kupno, sprzedaż lub zejście na tańszą część; zasilanie; tryb i grupa; ulepszenia szafy) oraz przycisk ulepszeń zbiorczych oznaczony Coming soon. Pokazuje bilans mocy szafy, chipy problemów (prąd/powietrze/sieć, brak projektu) i wymagania części (RAM, poziom firmy). Zakupy i ulepszenia robi gra, własnym RPC i za własne ceny. Wymagania: gra 1.0.3+; zainstalowany community ModKit DCT (UE4SS, 0.8.4+) — same dane działają bez niego, pełne funkcje wymagają ModKitu; gdy gra zapyta, zatwierdź zmiany kodu moda. Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos. Testowane tylko na czystej wersji gry. Instaluj i aktualizuj tego moda z GitHuba (github.com/bartek1978/DCT-Mods-CosCosCos) — wersja GitHub jest podstawowa; nie mieszaj jej z kopiami z ModRack Launchera."
   },
   "min_modkit": "0.8.4",
   "multiplayer": "host_only",

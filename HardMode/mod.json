@@ -3,7 +3,7 @@
   "name": "Difficulty & Earnings",
   "version": "1.0.2",
   "author": "CosCosCos",
-  "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. Requirements: game 1.0.3+; community DCT ModKit (UE4SS, 0.8.4+) installed — the data files load without it, but every feature needs UE4SS + DCT ModKit; allow the mod's code changes when the game asks. Mod page and updates: github.com/bartek1978/DCT-Mods-CosCosCos. Tested only on the vanilla version of the game. Install and update this mod from Steam Workshop — the Steam version is the base; don't mix it with copies from ModRack Launcher or GitHub.",
+  "description": "Choose Easy, Default, Hard or Very Hard, then fine-tune earnings, XP, level thresholds, breakdowns, repairs and costs. Preview the expected rate and change per minute before launching or updating a product. Requirements: game 1.0.3+; community DCT ModKit (UE4SS, 0.8.4+) installed — the data files load without it, but every feature needs UE4SS + DCT ModKit; allow the mod's code changes when the game asks. Mod page and updates: github.com/bartek1978/DCT-Mods-CosCosCos. Tested only on the vanilla version of the game. Install and update this mod from GitHub (github.com/bartek1978/DCT-Mods-CosCosCos) — the GitHub version is the base; don't mix it with copies from ModRack Launcher.",
   "min_modkit": "0.8.3",
   "game_version": "1.0.3",
   "gameplay": true,
@@ -698,6 +698,6 @@
     }
   ],
   "descriptions": {
-    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, EXP, progi awansu, awarie, naprawy i koszty. Przed premierą lub aktualizacją produktu sprawdź przewidywaną stawkę i przyrost na minutę. Wymaga community ModKitu DCT (UE4SS), gra 1.0.3+ — same dane działają bez niego, pełne funkcje wymagają ModKitu; zatwierdź zmiany kodu moda, gdy gra zapyta. Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos. Testowane tylko na czystej wersji gry. Instaluj i aktualizuj tego moda ze Steam Workshop — wersja Steam jest podstawowa; nie mieszaj jej z kopiami z ModRack Launchera ani GitHuba."
+    "pl": "Wybierz jeden z czterech poziomów trudności i dostosuj zarobki, EXP, progi awansu, awarie, naprawy i koszty. Przed premierą lub aktualizacją produktu sprawdź przewidywaną stawkę i przyrost na minutę. Wymaga community ModKitu DCT (UE4SS), gra 1.0.3+ — same dane działają bez niego, pełne funkcje wymagają ModKitu; zatwierdź zmiany kodu moda, gdy gra zapyta. Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos. Testowane tylko na czystej wersji gry. Instaluj i aktualizuj tego moda z GitHuba (github.com/bartek1978/DCT-Mods-CosCosCos) — wersja GitHub jest podstawowa; nie mieszaj jej z kopiami z ModRack Launchera."
   }
 }

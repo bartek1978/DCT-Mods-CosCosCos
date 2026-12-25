@@ -212,29 +212,37 @@ local function BuildItem(info)
   local row = new("HorizontalBox", outer, "TabRow_")
   local glyph = new("TextBlock", outer, "Glyph_")
   pcall(function()
-    glyph.Font.FontObject = style.font
+    -- glif z fontu ikon gry (tekst „⬆” w foncie tekstu daje pusty kwadrat; wzorzec: ShowOurHeader)
+    glyph.Font.FontObject = StaticFindObject("/Game/DCT/UI/Fonts/F_DCT_Icons.F_DCT_Icons")
     glyph.Font.TypefaceFontName = FName("Regular")
-    glyph.Font.Size = math.floor((style.BodySize or 17) * 0.9 + 0.5)
-    glyph:SetText(FText("⬆"))
+    -- rozmiar przez ui.font_scale, jak robi to D.ui.text (fast_widgets.lua:41)
+    glyph.Font.Size = 22 * (DCT.ui.font_scale or 1)
+    glyph:SetText(FText(utf8.char(0xE5D8)))
     glyph:SetColorAndOpacity({ SpecifiedColor = style.TextSubtle, ColorUseRule = 0 })
   end)
   local gs = row:AddChildToHorizontalBox(glyph)
-  pcall(function() gs:SetPadding({ Left = 10, Top = 8, Right = 4, Bottom = 8 }) end)
+  pcall(function()
+    gs:SetPadding({ Left = 10, Top = 8, Right = 4, Bottom = 8 })
+    gs:SetVerticalAlignment(2) -- środek wiersza, jak U.hrow (ui.lua)
+  end)
   local label = new("TextBlock", outer, "Label_")
   pcall(function()
     label.Font.FontObject = style.font
     label.Font.TypefaceFontName = FName("SemiBold")
-    label.Font.Size = math.floor((style.BodySize or 17) * 0.8 + 0.5)
+    label.Font.Size = (style.SmallSize or 15) * (DCT.ui.font_scale or 1) -- element raila: SemiBold 15 (rack-menu-spec.md)
     label:SetText(FText(Texts.console.label))
     label:SetColorAndOpacity({ SpecifiedColor = style.Text, ColorUseRule = 0 })
   end)
-  row:AddChildToHorizontalBox(label)
+  local ls = row:AddChildToHorizontalBox(label)
+  pcall(function() ls:SetVerticalAlignment(2) end)
   pcall(function() button:SetContent(row) end)
 
   local button_slot = stack:AddChildToOverlay(button)
   pcall(function() button_slot:SetHorizontalAlignment(0) button_slot:SetVerticalAlignment(0) end)
 
   item.Root:SetContent(stack)
+  item.Glyph = glyph
+  item.Label = label
   local slot = info.Group:AddChildToVerticalBox(item.Root)
   local pad = Try(function() return info.Last.Slot.Padding end)
   if pad then pcall(function() slot:SetPadding({ Left = pad.Left, Top = pad.Top, Right = pad.Right, Bottom = pad.Bottom }) end) end
@@ -247,9 +255,18 @@ local function SetItemSelected(on)
   if item == nil then return end
   item.Selected = on
   if item.GameButton then pcall(function() item.Button:SetSelected(on) end) end
-  pcall(function()
-    if item.BarBox then item.BarBox:SetVisibility(on and 3 or 1) end
-  end)
+  local style = DCT.ui.style()
+  -- stan zaznaczenia treści: aktywne — glif AccentBright, etykieta Text; nieaktywne — oba TextSubtle
+  if item.Glyph then
+    pcall(function()
+      item.Glyph:SetColorAndOpacity({ SpecifiedColor = on and style.AccentBright or style.TextSubtle, ColorUseRule = 0 })
+    end)
+  end
+  if item.Label then
+    pcall(function()
+      item.Label:SetColorAndOpacity({ SpecifiedColor = on and style.Text or style.TextSubtle, ColorUseRule = 0 })
+    end)
+  end
 end
 
 -- Strony -------------------------------------------------------------------------------------------
@@ -736,7 +753,7 @@ local function ShowOurHeader(header)
         block:SetText(FText(utf8.char(0xE5D8)))
         block.Font.FontObject = StaticFindObject("/Game/DCT/UI/Fonts/F_DCT_Icons.F_DCT_Icons")
         block.Font.TypefaceFontName = FName("Regular")
-        block.Font.Size = 22
+        block.Font.Size = 22 * (DCT.ui.font_scale or 1) -- jak U.text: rozmiar * font_scale (fast_widgets.lua:41)
         block:SetColorAndOpacity({ SpecifiedColor = DCT.ui.style().AccentBright, ColorUseRule = 0 })
       end)
     else

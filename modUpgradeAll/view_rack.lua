@@ -514,9 +514,7 @@ function VR.fill(page, rack, slots, entry, parts, upg, money_text, status_text, 
   local group = state ~= nil and tonumber(state.group) or 0
   page.ModeValue, page.GroupValue = mode, group
   Uset(page.ModeButton.Text, page.ModeButton.Cache, "m", t.mode_name(mode))
-  page.ModeButton:SetIcon(t.mode_icon(mode))
   Uset(page.GroupButton.Text, page.GroupButton.Cache, "g", t.group_name(group))
-  page.GroupButton:SetIcon(t.group_icon(group))
 
   -- Wydajność i zajętość slotów.
   local tokens = nil
