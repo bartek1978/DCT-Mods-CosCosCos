@@ -1,3 +1,6 @@
+## 1.0.4
+
+- Updated the native component's integrity check to accept the current game build (the mod reported ERR Unsupported game executable after the game update).
 # Changelog — AI Platform Manager
 
 ## 1.0.3
