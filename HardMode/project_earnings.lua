@@ -23,7 +23,10 @@ local sites = {
     expect = "F3 0F 59 0D 8C 5B BD 02", replace = "F3 0F 59 0D A4 D7 D5 FB" },
   { name = "Use custom localization key for update estimate", offset = 10, find = "48 8D 4C 24 30 BE 00 01 00 00 4C 8D 05 2C D9 C0 03 4C 8D 0D 15 D9 C0 03 EB 18 48 8D 4C 24",
     expect = "4C 8D 05 2C D9 C0 03", replace = "4C 8D 05 C4 BF D1 FB" },
-  { name = "Rename Adds to estimated total revenue", offset = 10, find = "01 00 00 4C 8D 05 2C D9 C0 03 4C 8D 0D 15 D9 C0 03 EB 18 48 8D 4C 24 40 BE 00 02 00 00 4C",
+  -- Find starts at the lea being patched: the preceding lea (Use custom
+  -- localization key) is rewritten first, so its bytes must not be part of
+  -- this pattern or the search fails once patches apply in order.
+  { name = "Rename Adds to estimated total revenue", offset = 0, find = "4C 8D 0D 15 D9 C0 03 EB 18 48 8D 4C 24 40 BE 00 02 00 00 4C 8D",
     expect = "4C 8D 0D 15 D9 C0 03", replace = "4C 8D 0D 7D BF D1 FB" },
   { name = "Store runtime Earnings formatting helpers", offset = 72, find = "28 4C 89 64 24 30 48 89 4C 24 38 FF 15 B7 62 E3 06 B8 01 00 00 00 48 83 C4 40 9D 41 5F 41 5E 41 5D 41 5C 5D 5B 5F 5E F3 C3 CC CC CC CC CC CC CC ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
     expect = "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", replace = "F2 48 0F 2A CA F2 0F 59 0D EB FF FF FF F2 48 0F 2D D1 E9 99 12 47 04 CC CC CC CC CC CC CC CC CC 48 83 EC 28 E8 67 52 E1 03 F3 0F 59 05 C3 FF FF FF 48 83 C4 28 C3" },

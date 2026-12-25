@@ -1,3 +1,6 @@
+## 1.0.4
+
+- Fixed the Rename Adds patch to not match bytes rewritten by the preceding localization-key patch — with patches applied in order it reported pattern not found at startup.
 # Difficulty & Earnings changelog
 
 ## 1.0.3
