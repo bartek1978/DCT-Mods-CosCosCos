@@ -1,14 +1,6 @@
 ## Downloads
 
-Ready-to-install zips (copy the folder inside into DataCenter Tycoon/DCTMods):
-
-| Mod | Version | Zip |
-| --- | ------- | --- |
-| Difficulty & Earnings (HardMode) | 1.0.3 | releases/HardMode-1.0.3.zip |
-| Level-Based Build Limits | 1.0.1 | releases/BuildLimit-1.0.1.zip |
-| Upgrade All | 1.0.3 | releases/modUpgradeAll-1.0.3.zip |
-| Rack Cable Groups | 1.0.1 | releases/DistributorGroups-1.0.1.zip |
-| AI Platform Manager | 1.0.3 | releases/AIPlatformManager-1.0.3.zip |
+Ready-to-install releases with zip attachments: github.com/bartek1978/DCT-Mods-CosCosCos/releases — pick the latest release of each mod, download the zip, and copy the folder inside into DataCenter Tycoon/DCTMods.
 
 # DataCenter Tycoon mods by CosCosCos
 
