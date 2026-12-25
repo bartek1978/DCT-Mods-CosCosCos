@@ -1,3 +1,6 @@
+## 1.0.5
+
+- Fixed the field size of the Polish forecast-row labels (the game refused two patches because expect and replace differed in length) — forecast rows now localize fully in both languages.
 ## 1.0.4
 
 - Fixed the Rename Adds patch to not match bytes rewritten by the preceding localization-key patch — with patches applied in order it reported pattern not found at startup.
