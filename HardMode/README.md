@@ -1,95 +1,59 @@
-# Difficulty & Earnings (HardMode)
+## 🚀 Difficulty & Earnings: four presets, then every dial your economy needs
+Easy, Default, Hard or Very Hard in one click — then fine-tune money, XP, breakdowns and costs until the game hurts (or pays) exactly the way you like.
+---
+## ⚙️ What it does
 
-## Zmiany 0.3.17: wygląd panelu (NIEPOTWIERDZONE w grze)
+- **Four presets:** Easy, Default, Hard, Very Hard — earnings, XP and level thresholds in one pick
+- **Fine-tuning sliders:** breakdowns, repairs, operating costs and more, each with the default value shown
+- **Earnings preview:** see the expected rate and change per minute before launching or updating a product
 
-Panel w menu głównym przestawiony na wiersze „etykieta | suwak | wartość” z opisem pod spodem,
-sekcja jako jeden panel, suwak z kciukiem i kreską ×1, pasek presetów nad listą. Logika
-współczynników, pliki `main.lua`, `patches/` i `config.json` bez zmian. Test offline
-(`MyFirstMod\HardMode-menu-redesign-test\run.sh`) jest zielony, ale poniższych mechanizmów nie
-da się sprawdzić bez gry — pisano to, gdy gra była używana do innych testów.
+## 📌 How to use
 
-| # | Mechanizm | Status | Skutek niepowodzenia |
-|---|-----------|--------|----------------------|
-| a | nakładka `Overlay` z gniazdami (`AddChildToOverlay`, wypełnienie gniazda) jako suwak | **NIEPOTWIERDZONE** — nazwa funkcji jest w pliku exe gry; błąd budowania zamyka panel z wpisem „nie mogę zbudować panelu” | PLAN B: wrócić do paska `ProgressBar` ze starego wiersza |
-| b | `Font.LetterSpacing` (rozstrzelenie podpisów; `SetLetterSpacing` nie istnieje w tej kompilacji) | **NIEPOTWIERDZONE**, w `pcall` | podpisy bez rozstrzelenia |
-| c | `SetJustification` (wartość wyrównana do prawej) | **NIEPOTWIERDZONE**, w `pcall` | wartość wyrównana do lewej w swojej kolumnie |
-| d | odczyt `ComputeIdle` z `DA_DCT_UIStyle` (kolor pustego toru) | **NIEPOTWIERDZONE**, w `pcall` | tor w kolorze zapasowym #1e2947 |
-| e | zawijanie etykiety i opisu w wierszu (`SetAutoWrapText` w poziomym panelu) oraz wysokości z `GetDesiredSize` dla nowych wierszy | **NIEPOTWIERDZONE** — stąd mogą się różnić wysokości wierszy od modelu | PLAN B: poprawić `GEO` lub wrócić do kart |
-| f | trafianie kliknięć w suwaki, segmenty, „X” i stopkę po nowym `layout()` | offline: 80 sprawdzeń, błąd geometrii od 3 jq wykrywany; w grze **NIEPOTWIERDZONE** | PLAN B: kopie zapasowe w `MyFirstMod\HardMode-backup-*` |
+- Subscribe — the game installs the mod automatically on next launch
+- The settings panel appears in the **main menu** (next to Start Game): pick Easy, Default, Hard or Very Hard, or fine-tune every slider
+- Choose the preset **before starting or loading a game** — earnings, XP and level thresholds apply from that session on
+- Some sliders (breakdowns, repairs, loan interest) also apply mid-game
 
-Jak przetestować: uruchomić grę, w menu głównym kliknąć „Nowa gra” albo „Wczytaj grę”, sprawdzić
-wygląd panelu, przesunąć kilka suwaków z dołu przewiniętej listy, kliknąć każdy preset, „Zastosuj”
-i „Zamknij”; przeczytać w `UE4SS.log` wpisy `[HardMode]` (żadnego `WARN`), a w `klik (pozycja …)`
-sprawdzić, że kliknięty suwak jest tym, który się ruszył.
+## ⚠️ Requirements / Wymagania
 
+- Data Center Tycoon **1.0.3 or newer**
+- **Community DCT ModKit (UE4SS, 0.8.4+)** installed — without it only the mod's data files load, every feature needs it
+- **Allow the mod's code changes** when the game asks on startup
 
-Konfigurowalne współczynniki trudności dla DataCenter Tycoon. Wszystkie ustawienia to
-mnożniki: 1 = wartość z gry. Panel w menu głównym (suwaki trzymane z wyciśniętym
-przyciskiem) pokazuje dla każdego suwaka jednostkę (czas albo pieniądze), wartość
-aktualną z gry i wartość domyślną.
+## 💡 Good to know
 
-## Brama wdrożeniowa 0.3.16 (wymagany jednorazowy test w grze)
+- Tested only on the vanilla game 1.0.3
+- **Steam Workshop version only:** use the Steam version as your base — don't mix it with copies installed via ModRack Launcher or GitHub
+- The sliders use the game's own values — nothing is hardcoded
 
-Trzy mechanizmy nie są obecne w dumpie i wymagają potwierdzenia w grze PRZED
-publikacją. Status poniżej jest aktualizowany po teście; dopóki nie wszystkie trzy
-mają „potwierdzone”, wersja nie jest gotowa do publikacji.
+---
+[Mod page & updates / Strona moda i aktualizacje: github.com/bartek1978/DCT-Mods-CosCosCos](https://github.com/bartek1978/DCT-Mods-CosCosCos)
+---
+## 🚀 Difficulty & Earnings — po polsku
+Easy, Default, Hard albo Very Hard jednym kliknięciem — a potem dostrój zarobki, EXP, awarie i koszty, aż gra będzie bolać (albo płacić) dokładnie tak, jak chcesz.
+## ⚙️ Co robi
 
-| # | Mechanizm | Status | Skutek niepowodzenia |
-|---|-----------|--------|----------------------|
-| a | `GetScrollOffset` zwraca liczbę po przewinięciu listy (panel ma teraz 31 suwaków, lista na pewno przewijana; fallback `IsHovered` nie obejmuje suwaków) | **NIEPOTWIERDZONE offline** — istniejący panel od 0.2.x już czyta `GetScrollOffset` w `pcall` (menu.lua, `layout()`), a zmiana 0.3.16 dodaje jednorazowy log asercji przy pierwszym przewinięciu | PLAN B: paginacja panelu — jedno widoku na sekcję (przyciski sekcji zamiast jednej listy) |
-| b | `DCT.get`/`DCT.tweak` (set) na `settings:DCT*` (potrzebne do zaokrągleń IntProperty) | **NIEPOTWIERDZONE offline** — kod czyta oryginały w `pcall`; niepowodzenie pomija tweak z ostrzeżeniem w logu | PLAN B: `open_incidents`, `loan_window`, `loan_limits` wypadają z zakresu (kod już je pomija automatycznie z `DCT.warn`) |
-| c | indeksowanie `settings:ArrayProperty` (`CreditLines[i]`, `Plans[i]`) jak `Parts[i].Price` na assetach | **NIEPOTWIERDZONE offline** — jw., `pcall` + ostrzeżenie | PLAN B: sekcja Kredyty redukuje się do `early_rebate` + `revenue_share` |
+- **Cztery presety:** Easy, Default, Hard, Very Hard — zarobki, EXP i progi poziomów jednym wyborem
+- **Suwaki dostrajające:** awarie, naprawy, koszty operacyjne i więcej, każdy z wartością domyślną
+- **Podgląd zarobków:** sprawdź przewidywaną stawkę i przyrost na minutę przed premierą lub aktualizacją produktu
 
-Jak przetestować: włączyć grę z modem, otworzyć panel „Rozpocznij grę”, przewinąć
-listę i kliknąć suwak z dolnej połowy (a); ustawić `open_incidents`/`loan_window`/`loan_limits`
-na wartość ≠ 1 i sprawdzić log oraz efekt w grze (b, c). Wynik wpisać do tabeli powyżej
-i do CHANGELOG.
+## 📌 Jak używać
 
-## Pola celowo POMINIĘTE (pełna, jawna lista — bez wildcardów)
+- Zasubskrybuj — gra zainstaluje moda automatycznie przy następnym uruchomieniu
+- Panel ustawień pojawia się w **menu głównym** (obok „Rozpocznij grę”): wybierz Easy, Default, Hard lub Very Hard albo doskaluj każdy suwak
+- Preset wybierz **przed startem lub załadowaniem gry** — zarobki, XP i progi poziomów obowiązują od tej sesji
+- Część suwaków (awarie, naprawy, odsetki od kredytu) działa też w trakcie gry
 
-Pola trzech klas ustawień (`DCTBreakdownSettings`, `DCTCloudSettings`, `DCTLoanSettings`)
-objęte wcześniej istniejącymi kluczami:
+## ⚠️ Wymagania
 
-- failure_rate: `MeanMinutesBetweenIncidents`, `CableDamageMeanMinutes`, `DriveMeanMinutes`,
-  `RackFilterMeanMinutes`, `RackLoopMeanMinutes`, `RackMeanMinutesBetweenOutages`,
-  `MinSecondsBetweenIncidents`, `MinSecondsBetweenFailures`, `MinSecondsBetweenDriveFailures`,
-  `MinSecondsBetweenFilterClogs`, `MinSecondsBetweenLoopFouls`, `MinSecondsBetweenRackOutages`
-- repair_time: `BleedHoldSeconds`, `BreakerPullSeconds`, `CableCutHoldSeconds`,
-  `ConnectHoldSeconds`, `CoolantDrainSeconds`, `CoolantFillSeconds`, `CrankHoldSeconds`,
-  `ExtractHoldSeconds`, `LeverPullSeconds`, `PourHoldSeconds`, `RackRestartHoldSeconds`,
-  `RestartHoldSeconds`, `ServiceHoldSeconds`, `ValveTurnSeconds`, `WrapTurnSeconds`
-- earnings: `PayMin`, `PayMax` (DCTCloudSettings) — POMINIĘTE w nowych kluczach,
-  bo już skalowane przez earnings (main.lua, tweak `settings:DCTCloudSettings`)
-- late_interest: `LateInterestPerMinute` (DCTLoanSettings) — zostaje w sekcji
-  „Dostawy i finansowanie”
+- Data Center Tycoon **1.0.3 lub nowsza**
+- Zainstalowany **community ModKit DCT (UE4SS, 0.8.4+)** — bez niego ładują się tylko dane moda, pełne funkcje wymagają ModKitu
+- **Zatwierdź zmiany kodu moda**, gdy gra zapyta przy starcie
 
-Pola niemapowane w ogóle (skip, powód: surowe parametry silnika bez wyraźnej osi
-trudności — kolory/dźwięki/efekty, pacing wieloosobowy, szybkie naprawy, ryzyko kabli,
-kwantyle ofert, tablice Kinds/Customers/Sla itd.). Pełna per-pole tabela dyspozycji
-(pole → klucz moda | skip z powodem) jest utrzymywana w `hm_offline_verify.py`
-(MyFirstMod), które asertuje jej zupełność względem dumpu.
+## 💡 Warto wiedzieć
 
-Pola typu StructProperty (zakresy X/Y, DCTBreakdownSettings) — jawnie pominięte:
+- Testowane tylko na czystej grze 1.0.3
+- **Tylko wersja ze Steam Workshop:** wersja Steam jest podstawowa — nie mieszaj jej z kopiami z ModRack Launchera ani GitHuba
+- Suwaki operują na wartościach gry — nic nie jest zaszyte na sztywno
 
-- `WarningToFailureSeconds` {X:150, Y:300} — okno od ostrzeżenia do awarii; pokrywa się
-  osią suwaka `warning_time`, ale `warning_time` skaluje wyłącznie `MinWarningSeconds`
-  (main.lua, BREAKDOWN_SUB). Mul/set na polach struktury (X/Y) nie jest potwierdzony
-  runtime, więc skip świadomy; kandydat na rozszerzenie `warning_time` po potwierdzeniu
-  bramy (wymaga odczytu/zapisu `WarningToFailureSeconds.X/.Y`).
-- `CableDamageToCutSeconds` {X:150, Y:300} — system kabli poza zakresem.
-- `CoolantBand` {X:0.6, Y:0.85} — pasmo poziomu płynu chłodzącego.
-- `FailureEffectRate` {X:2, Y:22} — efekt wizualny awarii.
-- `SparkInterval` {X:1.2, Y:3} — efekt iskier.
-- Kolory (kosmetyka): `AlarmLightColor`, `BlownFuseColor`, `CleanCoolantColor`,
-  `CloggedAirFilterColor`, `DirtyCoolantColor`, `DirtyFilterColor`, `FailureColor`,
-  `WarningColor`.
-
-## Zmiany 0.3.16
-
-- 24 nowe suwaki i 6 przełączników w czterech nowych/piększonych sekcjach:
-  Awarie i naprawy (8 suwaków + 5 przełączników), Koszty (cooling_cost, power_cost),
-  Kontrakty i reputacja (8 suwaków + 1 przełącznik), Kredyty (5 suwaków).
-- IntProperty (`MaxOpenIncidents`/`MaxOpenIncidentsCap`, `Plans[i].Minutes`,
-  `CreditLines[i]`) przez SET absolutny z runtime-odczytanego oryginału i
-  `math.floor(x+0.5)`; mul tylko na Float.
-- Przełączniki: 1 = brak tweaka, 0 = set false (nigdy set true).
+---
