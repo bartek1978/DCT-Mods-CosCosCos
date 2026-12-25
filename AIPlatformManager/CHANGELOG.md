@@ -1,6 +1,6 @@
 ## 1.0.5
 
-- The mod now starts even when the ProjectEligibility native hook cannot be installed (the game update moved that function); the platform, rack assignment from the mod's tab and groups keep working. Only the "assign directly from Projects" integration is degraded until the hook is re-derived.
+- Known issue: the game update moved the functions this mod hooks natively, so the manager reports "Routing inactive" and the rack list stays empty; game stability is not affected. A re-derived build will follow.
 ## 1.0.4
 
 - Updated the native component's integrity check to accept the current game build (the mod reported ERR Unsupported game executable after the game update).
