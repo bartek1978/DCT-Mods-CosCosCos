@@ -1,3 +1,6 @@
+## 1.0.6
+
+- Temporarily disabled ten code patches whose call targets were re-derived for a changed game executable and could not be confirmed in-game (they crashed the game while loading a save). Everything else works as before; the disabled pieces (forecast averages and change rows in the wizard, overview tooltips, Market aggregate readout, estimated-total-revenue label) come back once re-verified.
 ## 1.0.5
 
 - Fixed the field size of the Polish forecast-row labels (the game refused two patches because expect and replace differed in length) — forecast rows now localize fully in both languages.

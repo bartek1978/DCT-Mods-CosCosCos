@@ -75,6 +75,21 @@ local sites = {
 }
 local previous, previous_language
 
+  -- 1.0.6: patches re-derived for the moved code are disabled until their call
+  -- targets are confirmed in-game (a bad target crashed the game on save load).
+  local disabled = {
+    ["Show draft rate and change after Average"] = true,
+    ["New product average revenue"] = true,
+    ["Project plan average revenue and update Adds value"] = true,
+    ["Update wizard forecast average"] = true,
+    ["Overview net tooltip product revenue"] = true,
+    ["Overview product department rate"] = true,
+    ["Product revenue in overview breakdown"] = true,
+    ["Market products aggregate revenue"] = true,
+    ["Store estimated total revenue label"] = true,
+    ["Store estimated total revenue localization key"] = true,
+  }
+
 local draft_labels = {
   ["Draft forecast label 824"] = {
     en = "41 00 66 00 74 00 65 00 72 00 20 00 75 00 70 00 64 00 61 00 74 00 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
@@ -101,7 +116,7 @@ function M.prepare(factor, language)
     if d then patch.replace = language == "pl" and d.pl or d.en end
   end
   local entries = { constants }
-  for _, patch in ipairs(sites) do entries[#entries + 1] = patch end
+  for _, patch in ipairs(sites) do if disabled[patch.name] then goto continue end entries[#entries + 1] = patch ::continue:: end
   local file, err = io.open(path, "wb")
   if not file then error(err, 0) end
   local ok, write_error = file:write(DCT.json.encode({ patches = entries }))
