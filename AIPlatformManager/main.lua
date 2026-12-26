@@ -2,19 +2,15 @@
 local kit = require("dctmk.kit")
 local patches = require("dctmk.patches")
 local OWNER = DCT.mod.id
-
--- 1.0.7: TEMPORARILY DISABLED. The game update moved the functions this mod
--- hooks natively (details in CHANGELOG 1.0.5/1.0.6). Until every hook target
--- is re-derived and validated in-game, the mod stays inert: no dll, no tab.
-DCT.warn("AI Platform Manager: tymczasowo wyłączony — aktualizacja gry przeniosła funkcje, na których opiera się mod. Wróci po przerobieniu (patrz strona moda).")
-return
 local WORKLOAD = 3
 local previous = kit.mods_by_id.PlatformProbe
 if previous and previous.state ~= "disabled" then
     error("Turn off AI Platform Control (PlatformProbe) before using AI Platform Manager.", 0)
 end
 
-local lib, loadError = DCT.dll("manager.dll")
+-- 1.0.7: TEMPORARILY DISABLED (see CHANGELOG): do not load the native component.
+DCT.warn("AI Platform Manager: tymczasowo wyłączony — aktualizacja gry przeniosła funkcje, na których opiera się mod. Zakładka wróci po przerobieniu (patrz strona moda).")
+local lib, loadError = nil, "Temporarily disabled — the game update moved the hooked functions (game stability unaffected)."
 local running = false
 local chosenModel = -1
 local restoreModelPending = true
@@ -233,7 +229,8 @@ DCT.on("data_reloaded",function()
     if running and DCT.game_state() then setModel(chosenModel,false) end
 end)
 
-local view=require("agent_ops")({stats=report,racks=rackList,setRack=setRack,setGroup=switchGroup,models=modelList,setModel=setModel,groupName=letter})
+-- 1.0.7: tab disabled together with the native component.
+-- local view=require("agent_ops")({stats=report,racks=rackList,setRack=setRack,setGroup=switchGroup,models=modelList,setModel=setModel,groupName=letter})
 DCT.export({stats=report,racks=rackList,setRack=setRack,setGroup=switchGroup,models=modelList,setModel=setModel,
     open=view.open,close=view.close,release_agent_ops=view.release})
 DCT.test("routing active",function(check)
