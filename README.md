@@ -1,3 +1,5 @@
+> **AI Platform Manager — TEMPORARY NOTICE (2026-12-26):** the 25 December game update moved the game functions this mod hooks natively, so v1.0.7 ships with the mod safely disabled (no Agent Ops tab, no crash). HardMode, Upgrade All, Build Limits and Rack Cable Groups are unaffected. A rebuilt AI Platform Manager will follow on this page.
+
 ## Downloads
 
 Ready-to-install releases with zip attachments: github.com/bartek1978/DCT-Mods-CosCosCos/releases — pick the latest release of each mod, download the zip, and copy the folder inside into DataCenter Tycoon/DCTMods.
