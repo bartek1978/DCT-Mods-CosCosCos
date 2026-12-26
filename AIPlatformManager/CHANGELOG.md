@@ -1,4 +1,6 @@
-## 1.0.6
+## 1.0.7
+
+- TEMPORARY: the mod disables itself cleanly. The game update moved the functions it hooks natively; hooking them blindly crashed the game, so until they are re-derived and validated one by one, AI Platform Manager stays inert — no tab in Agent Ops, no native component, game stability unaffected. Nothing else changed; reinstall this version to make the mod wait quietly instead of showing an error.## 1.0.6
 
 - Attempted re-derivation of the six native hook targets: four addresses were located statically but proved unstable at runtime (the game crashed on save load), so the native component ships with the hooks disabled until each target can be confirmed empirically. The manager stays inactive ("Routing inactive"); game stability is not affected.
 ## 1.0.5

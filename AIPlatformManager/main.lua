@@ -2,6 +2,12 @@
 local kit = require("dctmk.kit")
 local patches = require("dctmk.patches")
 local OWNER = DCT.mod.id
+
+-- 1.0.7: TEMPORARILY DISABLED. The game update moved the functions this mod
+-- hooks natively (details in CHANGELOG 1.0.5/1.0.6). Until every hook target
+-- is re-derived and validated in-game, the mod stays inert: no dll, no tab.
+DCT.warn("AI Platform Manager: tymczasowo wyłączony — aktualizacja gry przeniosła funkcje, na których opiera się mod. Wróci po przerobieniu (patrz strona moda).")
+return
 local WORKLOAD = 3
 local previous = kit.mods_by_id.PlatformProbe
 if previous and previous.state ~= "disabled" then
