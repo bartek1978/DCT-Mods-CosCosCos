@@ -1,3 +1,7 @@
+## 1.0.4
+
+- Fixed: parts added by other mods were missing from upgrade plans. The rack-tier gate compared the part's ladder position (rank) with the rack tier, so heavily extended catalogs (e.g. 58 GPUs) pushed modded parts past any reachable tier. The gate now uses the part's own Tier field (like the native rack menu); ladder order is unchanged.
+
 ## 1.0.3
 
 - Mount timeouts now report a real, localized reason ("the game refused to remove the old part" for swaps, "no answer from the game" otherwise) instead of a raw status key like "place_timeout".
