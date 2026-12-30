@@ -78,16 +78,8 @@ local previous, previous_language
   -- 1.0.6: patches re-derived for the moved code are disabled until their call
   -- targets are confirmed in-game (a bad target crashed the game on save load).
   local disabled = {
-    ["Show draft rate and change after Average"] = true,
-    ["New product average revenue"] = true,
-    ["Project plan average revenue and update Adds value"] = true,
-    ["Update wizard forecast average"] = true,
     ["Overview net tooltip product revenue"] = true,
-    ["Overview product department rate"] = true,
     ["Product revenue in overview breakdown"] = true,
-    ["Market products aggregate revenue"] = true,
-    ["Store estimated total revenue label"] = true,
-    ["Store estimated total revenue localization key"] = true,
   }
 
 local draft_labels = {

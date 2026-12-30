@@ -1,3 +1,8 @@
+## 1.0.7
+
+- Re-enabled eight earnings display patches on game 1.0.3 (all verified in-game: unique patterns, correct stub targets): new-product / project-plan / update-wizard averages, the draft forecast rate row, the estimated-total-revenue label and its localization key, the overview department rate and the market products aggregate. Revenue shown in the product wizard, plan screens and market readouts now follows the earnings multiplier.
+- Still disabled (crash in-game, keep off): the two Overview tooltip/breakdown call-site patches - the wrapper frame breaks the game function's return-address-based caller identification. They need a consumer-site patch instead.
+
 ## 1.0.6
 
 - Temporarily disabled ten code patches whose call targets were re-derived for a changed game executable and could not be confirmed in-game (they crashed the game while loading a save). Everything else works as before; the disabled pieces (forecast averages and change rows in the wizard, overview tooltips, Market aggregate readout, estimated-total-revenue label) come back once re-verified.
