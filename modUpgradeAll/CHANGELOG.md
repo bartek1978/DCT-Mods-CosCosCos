@@ -1,6 +1,8 @@
-## 1.0.4
+## 1.0.5
 
-- Fixed: parts added by other mods were missing from upgrade plans. The rack-tier gate compared the part's ladder position (rank) with the rack tier, so heavily extended catalogs (e.g. 58 GPUs) pushed modded parts past any reachable tier. The gate now uses the part's own Tier field (like the native rack menu); ladder order is unchanged.
+- The native rack menu now lists parts by performance: the game's hardware catalog is re-sorted after mod parts are added (the ModKit appends them at the end of the list and mixed-price parts broke the ladder). Order: category, then tier (all T1 parts by performance first, then T2 and so on), then the tier's performance metric, price, id. Re-sorted after every catalog load (map, save, hot reload); the sort is stable, so already-sorted vanilla rows keep their order.
+- Parts added by other mods now show up in the Upgrade All rack contents and menus: detection no longer requires the vanilla "DA_Part_" definition prefix (modded parts like "Part_ng_*"/"Part_mh_*" are recognized by their actor class and by the hardware catalog), and the part category for a modded definition is taken from the catalog first.
+- Racks from mods are listed too: an entry whose build definition is not a vanilla rack is now classified by its actor class (IsA DCTServerRack / DCTStorageRack) instead of being dropped. Modded racks have no hardcoded upgrade chain, so the upgrade button simply stays hidden for them.
 
 ## 1.0.3
 

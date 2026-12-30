@@ -86,7 +86,22 @@ local function here()
   return valid(pawn) and location(pawn) or nil
 end
 
--- Postawione rzeczy: { { ref = aktor, id = adres, def = "DA_Build_X", paid = , dist = cm }, ... }
+-- Rodzina szafy: najpierw po nazwie definicji (waniliowe), potem po klasie aktora — szafy
+-- z modów mają własne nazwy definicji, ale aktor zostaje klasy waniliowej (IsA).
+local function family_of(ref, def)
+  if type(def) == "string" then
+    if def:find("DA_Build_ServerRack", 1, true) == 1 then return "rack" end
+    if def:find("DA_Build_StorageRack", 1, true) == 1 then return "array" end
+  end
+  if not valid(ref) then return nil end
+  local okr, r = pcall(function() return ref:IsA("/Script/AITycoon.DCTServerRack") == true end)
+  if okr and r then return "rack" end
+  local oka, a = pcall(function() return ref:IsA("/Script/AITycoon.DCTStorageRack") == true end)
+  if oka and a then return "array" end
+  return nil
+end
+
+-- Postawione rzeczy: { { ref = aktor, id = adres, def = "DA_Build_X", family = "rack"/"array", paid = , dist = cm }, ... }
 -- Krótki cache rejestru: pełny skan (find_all + pozycje każdego aktora) na wątku gry daje zacięcia
 -- przy każdym wyborze (2026-12-19). Odległości liczone na świeżo z zapamiętanych pozycji; po montażu
 -- albo ulepszeniu wołaj Game.invalidate_placed() (robi to console.lua).
@@ -127,6 +142,7 @@ function Game.placed()
             -- bez adresu aktora nie da się wpisać do pos (table index is nil) — pomiń z ostrzeżeniem
             DCT.warn("rejestr: pozycja bez czytelnego adresu pominięta (%s)", tostring(item.def))
           else
+            pcall(function() item.family = family_of(item.ref, item.def) end)
             raw[#raw + 1] = item
             pos[item.id] = location(item.ref)
             item.dist = distance(pos[item.id], me)

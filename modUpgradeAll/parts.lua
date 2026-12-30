@@ -221,6 +221,86 @@ end
 -- Identyfikator części z nazwy definicji: "DA_Part_gpu_1066" -> "gpu_1066" (klucz sklepu/katalogu).
 function Parts.def_id(name) return name and name:match("^DA_Part_(.+)$") or nil end
 
+-- Sortowanie katalogu gry wg wydajności: natywne menu szafy pokazuje wiersze DA_DCT_HardwareCatalog.Parts
+-- w kolejności tablicy, a ModKit dokłada części modów NA KONIEC — mody o różnej cenie i wydajności
+-- rozwalają drabinkę. Sortowanie: kategoria (numer gry), TIER (plakietka T = wymagany tier szafy —
+-- najpierw wszystko T1 rosnąco, potem T2 itd.), metryka wydajności kategorii, cena, ID;
+-- stabilne (indeks początkowy jako ostatni tiebreak), więc waniliowe wiersze już posortowane
+-- zostają na miejscach. Wywoływać po parts.ensure wszystkich modów (zdarzenie "tweaks_applied").
+--
+-- MECHANIKA (lekcje z 1.0.5-dev, zmierzone na żywo): przestawianie WIERZY jest niemożliwe do
+-- zrobienia bezpiecznie — odczyt rows[i] zwraca wrapper ALIASUJĄCY slot (po nadpisaniu slotu
+-- wrapper czyta nową zawartość), zapis rows[i]=rows[j] kopiuje w chwili przypisania, a dorosły
+-- slot pomocniczy (n+1) nie daje się skurczyć (rows[t]=nil milczy, tablica zostaje n+1 → trwały
+-- duplikat części w menu). Dlatego sort kopiuje WARTOŚCI PÓL wiersza: wszystkie wartości łapane
+-- do Lua PRZED pierwszym zapisem (brak aliasingu), potem zapisywane pole po polu na slot docelowy.
+-- Lista pól = komplet pól wiersza, które ModKit sam czyta/zapisuje w create() (dctmk/parts.lua);
+-- przed zapisem każdy odczyt jest weryfikowany na WSZYSTKICH wierszach — brak pola = abort bez
+-- zmian (katalog na dysku nietknięty, restart gry przywraca stan).
+Parts.ROW_FIELDS = {
+  "ID", "Category", "Tier", "Price", "BuildDefinition", "DisplayName", "ShortName",
+  "CpuMultiplier", "FailWeight", "FaultTolerance", "HashRate", "MaxGpus", "PowerWatts",
+  "PsuCapacityWatts", "PsuEfficiency", "RamGB", "RamNeedGB", "RebuildSeconds",
+  "StorageTokens", "TokensPerSecond",
+}
+function Parts.sort_catalog()
+  local cat = DCT.object(Parts.CATALOG)
+  if not valid(cat) then return false, "nocatalog" end
+  local rows = cat.Parts
+  local n = #rows
+  if n == 0 then return false, "empty" end
+  local keyed, values = {}, {}
+  for i = 1, n do
+    local row = rows[i]
+    local cat_n = tonumber(field(row, "Category")) or 99
+    local metric = Parts.METRIC[Parts.CATEGORY_OF[cat_n] or ""]
+    local def = field(row, "BuildDefinition")
+    if def ~= nil and not valid(def) then def = nil end   -- pusty wrapper = crash przy odczycie
+    keyed[i] = {
+      i = i, cat = cat_n,
+      tier = tonumber(field(row, "Tier")) or 0,
+      size = tonumber(field(row, metric)) or 0,
+      cost = tonumber(field(def, "Cost")) or 0,
+      id = text_of(field(row, "ID"), ""),
+    }
+    -- wartości pól do Lua PRZED jakimkolwiek zapisem; nil pola = abort (nieznany kształt wiersza)
+    local v = {}
+    for _, f in ipairs(Parts.ROW_FIELDS) do
+      local val = field(row, f)
+      if val == nil and f ~= "ShortName" and f ~= "Price" then return false, "field missing: " .. f end
+      v[f] = val
+    end
+    values[i] = v
+  end
+  table.sort(keyed, function(a, b)
+    if a.cat ~= b.cat then return a.cat < b.cat end
+    if a.tier ~= b.tier then return a.tier < b.tier end
+    if a.size ~= b.size then return a.size < b.size end
+    if a.cost ~= b.cost then return a.cost < b.cost end
+    if a.id ~= b.id then return a.id < b.id end
+    return a.i < b.i
+  end)
+  local function write_row(row, v)
+    for _, f in ipairs(Parts.ROW_FIELDS) do
+      local val = v[f]
+      if val ~= nil then
+        local ok = pcall(function() row[f] = val end)
+        if not ok then return false, f end
+      end
+    end
+    return true
+  end
+  for i = 1, n do
+    local row = rows[i]
+    if not write_row(row, values[keyed[i].i]) then
+      -- przywróć ORYGINALNE wartości tego slotu: wiersz w połowie zapisany = mix dwóch części
+      write_row(row, values[i])
+      return false, "write failed @" .. i .. " (slot przywrócony)"
+    end
+  end
+  return true, n
+end
+
 -- Szafa: zawartość z rejestru po pozycji ------------------------------------------------------------
 
 local function rack_entry(ref)
@@ -253,7 +333,14 @@ local function scan_parts()
           local actor, def = e.Actor, e.Definition
           if not (valid(actor) and valid(def)) then return end
           local name = short(def)
-          if not name or not name:find("^DA_Part_") then return end   -- tylko części
+          -- Części waniliowe to DA_Part_*, ale mody rejestrują własne nazwy (Part_mh_*,
+          -- Part_ng_*) — ostatecznym kryterium jest klasa aktora modułu (BP_DCT_Module_*).
+          local is_part = name and (name:find("^DA_Part_") or name:find("^Part_"))
+          if not is_part then
+            local cls = try(function() return actor:GetClass():GetFName():ToString() end)
+            is_part = cls and cls:find("^BP_DCT_Module_") or nil
+          end
+          if not is_part then return end
           local p = location(actor)
           if not p then return end
           items[#items + 1] = { actor = actor, def = def, name = name, paid = tonumber(e.PaidCost), pos = p }
@@ -795,11 +882,20 @@ function Parts.level_lock(def)
 end
 
 -- Kategoria części z definicji: napis "DA_Part_gpu_1066" albo OBIEKT definicji (z katalogu,
--- jak w planie zbiorczym) -> krótka nazwa z pełnej; nil poza rodziną DA_Part_.
+-- jak w planie zbiorczym) -> krótka nazwa z pełnej. Najpierw katalog (pewne, obsługuje mody),
+-- potem wzorce nazw: waniliowe DA_Part_<kat>_ i modowe Part_<mod>_<kat><cyfry>.
 function Parts.category_of_def(def)
+  local info = (type(def) ~= "string") and Parts.info(def) or nil
+  if info and info.category then return info.category end
   local name = def
   if type(name) ~= "string" then name = short(name) end
-  return type(name) == "string" and name:match("^DA_Part_(%a+)_") or nil
+  if type(name) ~= "string" then return nil end
+  local cat = name:match("^DA_Part_(%a+)_")
+  if cat then return cat end
+  for _, c in ipairs(Parts.CATEGORIES) do
+    if name:match("^Part_%a+_" .. c .. "%f[%d_]") or name:match("^Part_%a+_" .. c .. "$") then return c end
+  end
+  return nil
 end
 
 -- Pierwszy wolny slot kategorii (punkt + etykieta); dla dokupień bez aktora starej części.

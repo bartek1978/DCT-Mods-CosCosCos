@@ -42,7 +42,7 @@ function Plan.rows(placed, chains, info, tokens_of)
     for _, step in ipairs(chain.steps or {}) do group_of[step] = chain.name end
   end
   for _, p in ipairs(placed or {}) do
-    local family = family_of(p.def)
+    local family = family_of(p.def) or p.family   -- p.family z klasy aktora: szafy z modów
     if family then
       counters[family] = (counters[family] or 0) + 1
       local n = counters[family]
